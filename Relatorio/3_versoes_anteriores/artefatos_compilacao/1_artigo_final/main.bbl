@@ -1,0 +1,684 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{frankkaraoke}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=0bfcd6a67ac102b7571e85866ab3f9e8}{%
+           family={{AkitaOnRails}},
+           familyi={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{0bfcd6a67ac102b7571e85866ab3f9e8}
+      \strng{fullhash}{0bfcd6a67ac102b7571e85866ab3f9e8}
+      \strng{fullhashraw}{0bfcd6a67ac102b7571e85866ab3f9e8}
+      \strng{bibnamehash}{0bfcd6a67ac102b7571e85866ab3f9e8}
+      \strng{authorbibnamehash}{0bfcd6a67ac102b7571e85866ab3f9e8}
+      \strng{authornamehash}{0bfcd6a67ac102b7571e85866ab3f9e8}
+      \strng{authorfullhash}{0bfcd6a67ac102b7571e85866ab3f9e8}
+      \strng{authorfullhashraw}{0bfcd6a67ac102b7571e85866ab3f9e8}
+      \field{sortinit}{A}
+      \field{sortinithash}{2f401846e2029bad6b3ecc16d50031e2}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{note}{Repositório GitHub (github.com/akitaonrails/frank\_karaoke)}
+      \field{title}{frank\_karaoke: wrapper para o {YouTube} que o transforma em um app de pontuação de karaokê}
+      \field{year}{2026}
+    \endentry
+    \entry{breiman2001}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=132b7100417675d55d5d4d8b244f7a34}{%
+           family={Breiman},
+           familyi={B\bibinitperiod},
+           given={Leo},
+           giveni={L\bibinitperiod}}}%
+      }
+      \strng{namehash}{132b7100417675d55d5d4d8b244f7a34}
+      \strng{fullhash}{132b7100417675d55d5d4d8b244f7a34}
+      \strng{fullhashraw}{132b7100417675d55d5d4d8b244f7a34}
+      \strng{bibnamehash}{132b7100417675d55d5d4d8b244f7a34}
+      \strng{authorbibnamehash}{132b7100417675d55d5d4d8b244f7a34}
+      \strng{authornamehash}{132b7100417675d55d5d4d8b244f7a34}
+      \strng{authorfullhash}{132b7100417675d55d5d4d8b244f7a34}
+      \strng{authorfullhashraw}{132b7100417675d55d5d4d8b244f7a34}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Machine Learning}
+      \field{number}{1}
+      \field{title}{Random Forests}
+      \field{volume}{45}
+      \field{year}{2001}
+      \field{pages}{5\bibrangedash 32}
+      \range{pages}{28}
+    \endentry
+    \entry{yin2002}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=44b86644ebd49d416c6723f7b1e9aca9}{%
+           family={Cheveigné},
+           familyi={C\bibinitperiod},
+           given={Alain},
+           giveni={A\bibinitperiod},
+           prefix={de},
+           prefixi={d\bibinitperiod}}}%
+        {{hash=c4680866c963ae069e8be675f52ebf7e}{%
+           family={Kawahara},
+           familyi={K\bibinitperiod},
+           given={Hideki},
+           giveni={H\bibinitperiod}}}%
+      }
+      \strng{namehash}{2255bc87b56cffa0b5e1d5eef6ec5b4f}
+      \strng{fullhash}{2255bc87b56cffa0b5e1d5eef6ec5b4f}
+      \strng{fullhashraw}{2255bc87b56cffa0b5e1d5eef6ec5b4f}
+      \strng{bibnamehash}{2255bc87b56cffa0b5e1d5eef6ec5b4f}
+      \strng{authorbibnamehash}{2255bc87b56cffa0b5e1d5eef6ec5b4f}
+      \strng{authornamehash}{2255bc87b56cffa0b5e1d5eef6ec5b4f}
+      \strng{authorfullhash}{2255bc87b56cffa0b5e1d5eef6ec5b4f}
+      \strng{authorfullhashraw}{2255bc87b56cffa0b5e1d5eef6ec5b4f}
+      \field{sortinit}{C}
+      \field{sortinithash}{4d103a86280481745c9c897c925753c0}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{The Journal of the Acoustical Society of America}
+      \field{number}{4}
+      \field{title}{{YIN}, a fundamental frequency estimator for speech and music}
+      \field{volume}{111}
+      \field{year}{2002}
+      \field{pages}{1917\bibrangedash 1930}
+      \range{pages}{14}
+      \verb{doi}
+      \verb 10.1121/1.1458024
+      \endverb
+    \endentry
+    \entry{hsieh2025}{inproceedings}{}{}
+      \name{author}{4}{}{%
+        {{hash=6afc1954f26be8a5f08cfead09af4add}{%
+           family={Hsieh},
+           familyi={H\bibinitperiod},
+           given={Pei-Chin},
+           giveni={P\bibinithyphendelim C\bibinitperiod}}}%
+        {{hash=34fef02321d5b2947164918ffa70fc9b}{%
+           family={Shen},
+           familyi={S\bibinitperiod},
+           given={Yih-Liang},
+           giveni={Y\bibinithyphendelim L\bibinitperiod}}}%
+        {{hash=e55efb90e421b3ee041addcfc9e1f393}{%
+           family={Tran},
+           familyi={T\bibinitperiod},
+           given={Ngoc-Son},
+           giveni={N\bibinithyphendelim S\bibinitperiod}}}%
+        {{hash=8eed2ea304d4b401d22331a9e7ace6e2}{%
+           family={Chi},
+           familyi={C\bibinitperiod},
+           given={Tai-Shih},
+           giveni={T\bibinithyphendelim S\bibinitperiod}}}%
+      }
+      \strng{namehash}{752a704dee562b4a0d3e1c9206d7e775}
+      \strng{fullhash}{95311902c3260bff35b03b3c977381d0}
+      \strng{fullhashraw}{95311902c3260bff35b03b3c977381d0}
+      \strng{bibnamehash}{95311902c3260bff35b03b3c977381d0}
+      \strng{authorbibnamehash}{95311902c3260bff35b03b3c977381d0}
+      \strng{authornamehash}{752a704dee562b4a0d3e1c9206d7e775}
+      \strng{authorfullhash}{95311902c3260bff35b03b3c977381d0}
+      \strng{authorfullhashraw}{95311902c3260bff35b03b3c977381d0}
+      \field{sortinit}{H}
+      \field{sortinithash}{23a3aa7c24e56cfa16945d55545109b5}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Proceedings of Interspeech 2025}
+      \field{title}{Tonality-Based Accompaniment-Guided Automatic Singing Evaluation}
+      \field{year}{2025}
+      \field{pages}{3085\bibrangedash 3089}
+      \range{pages}{5}
+      \verb{doi}
+      \verb 10.21437/Interspeech.2025-1015
+      \endverb
+    \endentry
+    \entry{kalbag2022}{inproceedings}{}{}
+      \name{author}{2}{}{%
+        {{hash=d5d7b1d684d18651ae34d2d71a2063aa}{%
+           family={Kalbag},
+           familyi={K\bibinitperiod},
+           given={Vedant},
+           giveni={V\bibinitperiod}}}%
+        {{hash=befa5f4301d8ec323279add8a075408a}{%
+           family={Lerch},
+           familyi={L\bibinitperiod},
+           given={Alexander},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{90c51c3b6007f8c2ae625107b6d85a66}
+      \strng{fullhash}{90c51c3b6007f8c2ae625107b6d85a66}
+      \strng{fullhashraw}{90c51c3b6007f8c2ae625107b6d85a66}
+      \strng{bibnamehash}{90c51c3b6007f8c2ae625107b6d85a66}
+      \strng{authorbibnamehash}{90c51c3b6007f8c2ae625107b6d85a66}
+      \strng{authornamehash}{90c51c3b6007f8c2ae625107b6d85a66}
+      \strng{authorfullhash}{90c51c3b6007f8c2ae625107b6d85a66}
+      \strng{authorfullhashraw}{90c51c3b6007f8c2ae625107b6d85a66}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Sound and Music Computing Conference (SMC)}
+      \field{title}{Scream Detection in Heavy Metal Music}
+      \field{year}{2022}
+    \endentry
+    \entry{kaur2023}{article}{}{}
+      \name{author}{5}{}{%
+        {{hash=919bb1937373689cc0c7859c59e6e8c3}{%
+           family={Kaur},
+           familyi={K\bibinitperiod},
+           given={Prabhjot},
+           giveni={P\bibinitperiod}}}%
+        {{hash=fdac29683eb8897db4a029583528dcac}{%
+           family={Kumar},
+           familyi={K\bibinitperiod},
+           given={Ankit},
+           giveni={A\bibinitperiod}}}%
+        {{hash=3c899b58976cc744daf173cdd2523599}{%
+           family={Kumar},
+           familyi={K\bibinitperiod},
+           given={Mayank},
+           giveni={M\bibinitperiod}}}%
+        {{hash=06d331b01f0986874a3608b30e6c399a}{%
+           family={Arshad},
+           familyi={A\bibinitperiod},
+           given={M.},
+           giveni={M\bibinitperiod}}}%
+        {{hash=1430e2bb5896c498829bb07066c7e0d4}{%
+           family={Kumar},
+           familyi={K\bibinitperiod},
+           given={Mohit},
+           giveni={M\bibinitperiod}}}%
+      }
+      \strng{namehash}{362f91e7f66faf15d4a27bc18280c0d1}
+      \strng{fullhash}{abe1046dd3b98462516d3c67e0fc3bdd}
+      \strng{fullhashraw}{abe1046dd3b98462516d3c67e0fc3bdd}
+      \strng{bibnamehash}{abe1046dd3b98462516d3c67e0fc3bdd}
+      \strng{authorbibnamehash}{abe1046dd3b98462516d3c67e0fc3bdd}
+      \strng{authornamehash}{362f91e7f66faf15d4a27bc18280c0d1}
+      \strng{authorfullhash}{abe1046dd3b98462516d3c67e0fc3bdd}
+      \strng{authorfullhashraw}{abe1046dd3b98462516d3c67e0fc3bdd}
+      \field{sortinit}{K}
+      \field{sortinithash}{c02bf6bff1c488450c352b40f5d853ab}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{International Journal of Computer Applications}
+      \field{number}{15}
+      \field{title}{Talk Over: A Voice Chat Web Application based on {WebRTC}}
+      \field{volume}{185}
+      \field{year}{2023}
+      \field{pages}{54\bibrangedash 58}
+      \range{pages}{5}
+      \verb{doi}
+      \verb 10.5120/ijca2023922844
+      \endverb
+    \endentry
+    \entry{loshchilov2019}{inproceedings}{}{}
+      \name{author}{2}{}{%
+        {{hash=1241b8181104f1917578d4c7f9b323b6}{%
+           family={Loshchilov},
+           familyi={L\bibinitperiod},
+           given={Ilya},
+           giveni={I\bibinitperiod}}}%
+        {{hash=528d4af87fd2ecf5fb8a22db913ce088}{%
+           family={Hutter},
+           familyi={H\bibinitperiod},
+           given={Frank},
+           giveni={F\bibinitperiod}}}%
+      }
+      \strng{namehash}{b308ccb07134a06ec3735828ac4f15e2}
+      \strng{fullhash}{b308ccb07134a06ec3735828ac4f15e2}
+      \strng{fullhashraw}{b308ccb07134a06ec3735828ac4f15e2}
+      \strng{bibnamehash}{b308ccb07134a06ec3735828ac4f15e2}
+      \strng{authorbibnamehash}{b308ccb07134a06ec3735828ac4f15e2}
+      \strng{authornamehash}{b308ccb07134a06ec3735828ac4f15e2}
+      \strng{authorfullhash}{b308ccb07134a06ec3735828ac4f15e2}
+      \strng{authorfullhashraw}{b308ccb07134a06ec3735828ac4f15e2}
+      \field{sortinit}{L}
+      \field{sortinithash}{7c47d417cecb1f4bd38d1825c427a61a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{International Conference on Learning Representations (ICLR)}
+      \field{title}{Decoupled Weight Decay Regularization}
+      \field{year}{2019}
+    \endentry
+    \entry{mcfee2015}{inproceedings}{}{}
+      \name{author}{7}{}{%
+        {{hash=fbacf84c1c114df8080fbb2784cef0f6}{%
+           family={McFee},
+           familyi={M\bibinitperiod},
+           given={Brian},
+           giveni={B\bibinitperiod}}}%
+        {{hash=81a5a94e2388c149a73a86381db45e07}{%
+           family={Raffel},
+           familyi={R\bibinitperiod},
+           given={Colin},
+           giveni={C\bibinitperiod}}}%
+        {{hash=015d43a5e0332e107ccf47bfc37b25ca}{%
+           family={Liang},
+           familyi={L\bibinitperiod},
+           given={Dawen},
+           giveni={D\bibinitperiod}}}%
+        {{hash=8c2dba7002458c6a90760f98d2e441f1}{%
+           family={Ellis},
+           familyi={E\bibinitperiod},
+           given={Daniel\bibnamedelimb P.\bibnamedelimi W.},
+           giveni={D\bibinitperiod\bibinitdelim P\bibinitperiod\bibinitdelim W\bibinitperiod}}}%
+        {{hash=e55bc012e5c63807a917f4d802948858}{%
+           family={McVicar},
+           familyi={M\bibinitperiod},
+           given={Matt},
+           giveni={M\bibinitperiod}}}%
+        {{hash=88df80421f33af7bf1ba5d0a84245c68}{%
+           family={Battenberg},
+           familyi={B\bibinitperiod},
+           given={Eric},
+           giveni={E\bibinitperiod}}}%
+        {{hash=548333a70204f142843d7db6c8e059da}{%
+           family={Nieto},
+           familyi={N\bibinitperiod},
+           given={Oriol},
+           giveni={O\bibinitperiod}}}%
+      }
+      \strng{namehash}{21463f2a3be661593f29bc72d0ff39e5}
+      \strng{fullhash}{742e206fd3d16ef76a726ca96b86348c}
+      \strng{fullhashraw}{742e206fd3d16ef76a726ca96b86348c}
+      \strng{bibnamehash}{21463f2a3be661593f29bc72d0ff39e5}
+      \strng{authorbibnamehash}{21463f2a3be661593f29bc72d0ff39e5}
+      \strng{authornamehash}{21463f2a3be661593f29bc72d0ff39e5}
+      \strng{authorfullhash}{742e206fd3d16ef76a726ca96b86348c}
+      \strng{authorfullhashraw}{742e206fd3d16ef76a726ca96b86348c}
+      \field{sortinit}{M}
+      \field{sortinithash}{4625c616857f13d17ce56f7d4f97d451}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Proc. of the 14th Python in Science Conference}
+      \field{title}{librosa: Audio and Music Signal Analysis in Python}
+      \field{year}{2015}
+    \endentry
+    \entry{nakano2006}{inproceedings}{}{}
+      \name{author}{3}{}{%
+        {{hash=03819817e4662798f12145c6daf8b731}{%
+           family={Nakano},
+           familyi={N\bibinitperiod},
+           given={Tomoyasu},
+           giveni={T\bibinitperiod}}}%
+        {{hash=10440cfb2f7fcc24ebb29906d8d899ed}{%
+           family={Goto},
+           familyi={G\bibinitperiod},
+           given={Masataka},
+           giveni={M\bibinitperiod}}}%
+        {{hash=2e036545a8d4193e2e755f37c8870525}{%
+           family={Hiraga},
+           familyi={H\bibinitperiod},
+           given={Yuzuru},
+           giveni={Y\bibinitperiod}}}%
+      }
+      \strng{namehash}{5c856b70fd5626bec275dc27730eb872}
+      \strng{fullhash}{f71b952cbeac12205080e93af641e8db}
+      \strng{fullhashraw}{f71b952cbeac12205080e93af641e8db}
+      \strng{bibnamehash}{f71b952cbeac12205080e93af641e8db}
+      \strng{authorbibnamehash}{f71b952cbeac12205080e93af641e8db}
+      \strng{authornamehash}{5c856b70fd5626bec275dc27730eb872}
+      \strng{authorfullhash}{f71b952cbeac12205080e93af641e8db}
+      \strng{authorfullhashraw}{f71b952cbeac12205080e93af641e8db}
+      \field{sortinit}{N}
+      \field{sortinithash}{22369a73d5f88983a108b63f07f37084}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Proc. Interspeech}
+      \field{title}{An Automatic Singing Skill Evaluation Method for Unknown Melodies Using Pitch Interval Accuracy and Vibrato Features}
+      \field{year}{2006}
+    \endentry
+    \entry{park2019}{inproceedings}{}{}
+      \true{moreauthor}
+      \true{morelabelname}
+      \name{author}{1}{}{%
+        {{hash=4db9c695c7b2eff82b0ed580851397a0}{%
+           family={Park},
+           familyi={P\bibinitperiod},
+           given={Daniel\bibnamedelima S.},
+           giveni={D\bibinitperiod\bibinitdelim S\bibinitperiod}}}%
+      }
+      \strng{namehash}{4cbb92447286e8eb4168459d9626ff34}
+      \strng{fullhash}{4cbb92447286e8eb4168459d9626ff34}
+      \strng{fullhashraw}{4cbb92447286e8eb4168459d9626ff34}
+      \strng{bibnamehash}{4cbb92447286e8eb4168459d9626ff34}
+      \strng{authorbibnamehash}{4cbb92447286e8eb4168459d9626ff34}
+      \strng{authornamehash}{4cbb92447286e8eb4168459d9626ff34}
+      \strng{authorfullhash}{4cbb92447286e8eb4168459d9626ff34}
+      \strng{authorfullhashraw}{4cbb92447286e8eb4168459d9626ff34}
+      \field{sortinit}{P}
+      \field{sortinithash}{ff3bcf24f47321b42cb156c2cc8a8422}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Proc. Interspeech}
+      \field{title}{{SpecAugment}: A Simple Data Augmentation Method for Automatic Speech Recognition}
+      \field{year}{2019}
+    \endentry
+    \entry{paszke2019}{inproceedings}{}{}
+      \true{moreauthor}
+      \true{morelabelname}
+      \name{author}{1}{}{%
+        {{hash=56bf0b340039cf8594436a624ff548a9}{%
+           family={Paszke},
+           familyi={P\bibinitperiod},
+           given={Adam},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{724e74fc18651eb78eb82fbcd1d9dfb1}
+      \strng{fullhash}{724e74fc18651eb78eb82fbcd1d9dfb1}
+      \strng{fullhashraw}{724e74fc18651eb78eb82fbcd1d9dfb1}
+      \strng{bibnamehash}{724e74fc18651eb78eb82fbcd1d9dfb1}
+      \strng{authorbibnamehash}{724e74fc18651eb78eb82fbcd1d9dfb1}
+      \strng{authornamehash}{724e74fc18651eb78eb82fbcd1d9dfb1}
+      \strng{authorfullhash}{724e74fc18651eb78eb82fbcd1d9dfb1}
+      \strng{authorfullhashraw}{724e74fc18651eb78eb82fbcd1d9dfb1}
+      \field{sortinit}{P}
+      \field{sortinithash}{ff3bcf24f47321b42cb156c2cc8a8422}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{Advances in Neural Information Processing Systems (NeurIPS)}
+      \field{title}{{PyTorch}: An Imperative Style, High-Performance Deep Learning Library}
+      \field{year}{2019}
+    \endentry
+    \entry{pedregosa2011}{article}{}{}
+      \true{moreauthor}
+      \true{morelabelname}
+      \name{author}{1}{}{%
+        {{hash=bab4e5caee2d67831e464ce575022b37}{%
+           family={Pedregosa},
+           familyi={P\bibinitperiod},
+           given={Fabian},
+           giveni={F\bibinitperiod}}}%
+      }
+      \strng{namehash}{9ec95d747bac3417f92265a9a44f8bb4}
+      \strng{fullhash}{9ec95d747bac3417f92265a9a44f8bb4}
+      \strng{fullhashraw}{9ec95d747bac3417f92265a9a44f8bb4}
+      \strng{bibnamehash}{9ec95d747bac3417f92265a9a44f8bb4}
+      \strng{authorbibnamehash}{9ec95d747bac3417f92265a9a44f8bb4}
+      \strng{authornamehash}{9ec95d747bac3417f92265a9a44f8bb4}
+      \strng{authorfullhash}{9ec95d747bac3417f92265a9a44f8bb4}
+      \strng{authorfullhashraw}{9ec95d747bac3417f92265a9a44f8bb4}
+      \field{sortinit}{P}
+      \field{sortinithash}{ff3bcf24f47321b42cb156c2cc8a8422}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{Journal of Machine Learning Research}
+      \field{title}{Scikit-learn: Machine Learning in {Python}}
+      \field{volume}{12}
+      \field{year}{2011}
+      \field{pages}{2825\bibrangedash 2830}
+      \range{pages}{6}
+    \endentry
+    \entry{richard2023}{article}{}{}
+      \name{author}{7}{}{%
+        {{hash=c98d3b1d42bd2b6d9ad86379e92860ed}{%
+           family={Richard},
+           familyi={R\bibinitperiod},
+           given={Gael},
+           giveni={G\bibinitperiod}}}%
+        {{hash=5e88aa083f79674bbfd75f494cc0f4f0}{%
+           family={Smaragdis},
+           familyi={S\bibinitperiod},
+           given={Paris},
+           giveni={P\bibinitperiod}}}%
+        {{hash=debe94dadb5324e9d14f62cafa33bb33}{%
+           family={Gannot},
+           familyi={G\bibinitperiod},
+           given={Sharon},
+           giveni={S\bibinitperiod}}}%
+        {{hash=6c3475ece847555e2b3e28d0d739eacf}{%
+           family={Naylor},
+           familyi={N\bibinitperiod},
+           given={Patrick\bibnamedelima A.},
+           giveni={P\bibinitperiod\bibinitdelim A\bibinitperiod}}}%
+        {{hash=c1f668f6669cb6de57b3f8679b388d9c}{%
+           family={Makino},
+           familyi={M\bibinitperiod},
+           given={Shoji},
+           giveni={S\bibinitperiod}}}%
+        {{hash=d51fd15777bbd4c069a9bdf35fd2e15e}{%
+           family={Kellermann},
+           familyi={K\bibinitperiod},
+           given={Walter},
+           giveni={W\bibinitperiod}}}%
+        {{hash=3c73df5be2ba17bdd81ee77529842111}{%
+           family={Sugiyama},
+           familyi={S\bibinitperiod},
+           given={Akihiko},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{078e6694eaa6f8fc9b222ab56235fc1d}
+      \strng{fullhash}{62dabead8a8ea1974586eba2f5b79c80}
+      \strng{fullhashraw}{62dabead8a8ea1974586eba2f5b79c80}
+      \strng{bibnamehash}{078e6694eaa6f8fc9b222ab56235fc1d}
+      \strng{authorbibnamehash}{078e6694eaa6f8fc9b222ab56235fc1d}
+      \strng{authornamehash}{078e6694eaa6f8fc9b222ab56235fc1d}
+      \strng{authorfullhash}{62dabead8a8ea1974586eba2f5b79c80}
+      \strng{authorfullhashraw}{62dabead8a8ea1974586eba2f5b79c80}
+      \field{sortinit}{R}
+      \field{sortinithash}{5e1c39a9d46ffb6bebd8f801023a9486}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{IEEE Signal Processing Magazine}
+      \field{note}{Editorial overview, July 2023}
+      \field{title}{Audio Signal Processing in the 21st Century: The Important Outcomes of the Past 25 Years}
+      \field{year}{2023}
+    \endentry
+    \entry{demucs2023}{misc}{}{}
+      \name{author}{3}{}{%
+        {{hash=4cbf0254996ef73241fdf2ac6a8c116e}{%
+           family={Rouard},
+           familyi={R\bibinitperiod},
+           given={Simon},
+           giveni={S\bibinitperiod}}}%
+        {{hash=e5dfae4582081d649e3a0d5342050016}{%
+           family={Massa},
+           familyi={M\bibinitperiod},
+           given={Francisco},
+           giveni={F\bibinitperiod}}}%
+        {{hash=5dbeaae01b9f285b48c87885d9e41e8d}{%
+           family={Défossez},
+           familyi={D\bibinitperiod},
+           given={Alexandre},
+           giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{2f303ef49ccc876b4cab6f3f9b804d12}
+      \strng{fullhash}{4f655d31c9a1e0983ae88ebd7684e22e}
+      \strng{fullhashraw}{4f655d31c9a1e0983ae88ebd7684e22e}
+      \strng{bibnamehash}{4f655d31c9a1e0983ae88ebd7684e22e}
+      \strng{authorbibnamehash}{4f655d31c9a1e0983ae88ebd7684e22e}
+      \strng{authornamehash}{2f303ef49ccc876b4cab6f3f9b804d12}
+      \strng{authorfullhash}{4f655d31c9a1e0983ae88ebd7684e22e}
+      \strng{authorfullhashraw}{4f655d31c9a1e0983ae88ebd7684e22e}
+      \field{sortinit}{R}
+      \field{sortinithash}{5e1c39a9d46ffb6bebd8f801023a9486}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{eprinttype}{arxiv}
+      \field{note}{ICASSP 2023}
+      \field{title}{Hybrid Transformers for Music Source Separation}
+      \field{year}{2023}
+      \verb{eprint}
+      \verb 2211.08553
+      \endverb
+    \endentry
+    \entry{tailleur2024}{misc}{}{}
+      \name{author}{5}{}{%
+        {{hash=235adba8a642a11a314df9bc6aedad03}{%
+           family={Tailleur},
+           familyi={T\bibinitperiod},
+           given={Modan},
+           giveni={M\bibinitperiod}}}%
+        {{hash=1f7c5d15d0dcdd8b6c5c6a2a345201a3}{%
+           family={Pinquier},
+           familyi={P\bibinitperiod},
+           given={Julien},
+           giveni={J\bibinitperiod}}}%
+        {{hash=12ac32c270a58e43d32dee4671559819}{%
+           family={Millot},
+           familyi={M\bibinitperiod},
+           given={Laurent},
+           giveni={L\bibinitperiod}}}%
+        {{hash=c67625803f173b9e614ab747e1c53883}{%
+           family={Vogel},
+           familyi={V\bibinitperiod},
+           given={Corentin},
+           giveni={C\bibinitperiod}}}%
+        {{hash=6c82631b239f38e19ec21d972445583c}{%
+           family={Lagrange},
+           familyi={L\bibinitperiod},
+           given={Mathieu},
+           giveni={M\bibinitperiod}}}%
+      }
+      \strng{namehash}{9cafbbbcf07d5de7f4f3e82fd7a1ae4b}
+      \strng{fullhash}{e043839903ff2746fee11777be9cefe0}
+      \strng{fullhashraw}{e043839903ff2746fee11777be9cefe0}
+      \strng{bibnamehash}{e043839903ff2746fee11777be9cefe0}
+      \strng{authorbibnamehash}{e043839903ff2746fee11777be9cefe0}
+      \strng{authornamehash}{9cafbbbcf07d5de7f4f3e82fd7a1ae4b}
+      \strng{authorfullhash}{e043839903ff2746fee11777be9cefe0}
+      \strng{authorfullhashraw}{e043839903ff2746fee11777be9cefe0}
+      \field{sortinit}{T}
+      \field{sortinithash}{9af77f0292593c26bde9a56e688eaee9}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{eprinttype}{arxiv}
+      \field{note}{Int. Conf. on Content-Based Multimedia Indexing (CBMI)}
+      \field{title}{{EMVD} dataset: a dataset of extreme vocal distortion techniques used in heavy metal}
+      \field{year}{2024}
+      \verb{eprint}
+      \verb 2406.17732
+      \endverb
+    \endentry
+    \entry{tan2019}{inproceedings}{}{}
+      \name{author}{2}{}{%
+        {{hash=1e7d6abb8225099acc71f672b9ec336e}{%
+           family={Tan},
+           familyi={T\bibinitperiod},
+           given={Mingxing},
+           giveni={M\bibinitperiod}}}%
+        {{hash=c636f146591d51579a8119b777394878}{%
+           family={Le},
+           familyi={L\bibinitperiod},
+           given={Quoc\bibnamedelima V.},
+           giveni={Q\bibinitperiod\bibinitdelim V\bibinitperiod}}}%
+      }
+      \strng{namehash}{d029e8131f7a0bef056d7edc726f1529}
+      \strng{fullhash}{d029e8131f7a0bef056d7edc726f1529}
+      \strng{fullhashraw}{d029e8131f7a0bef056d7edc726f1529}
+      \strng{bibnamehash}{d029e8131f7a0bef056d7edc726f1529}
+      \strng{authorbibnamehash}{d029e8131f7a0bef056d7edc726f1529}
+      \strng{authornamehash}{d029e8131f7a0bef056d7edc726f1529}
+      \strng{authorfullhash}{d029e8131f7a0bef056d7edc726f1529}
+      \strng{authorfullhashraw}{d029e8131f7a0bef056d7edc726f1529}
+      \field{sortinit}{T}
+      \field{sortinithash}{9af77f0292593c26bde9a56e688eaee9}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{booktitle}{International Conference on Machine Learning (ICML)}
+      \field{title}{{EfficientNet}: Rethinking Model Scaling for Convolutional Neural Networks}
+      \field{year}{2019}
+    \endentry
+    \entry{tsai2012}{article}{}{}
+      \name{author}{2}{}{%
+        {{hash=1ef968f221ed3c67a672c67a30352081}{%
+           family={Tsai},
+           familyi={T\bibinitperiod},
+           given={Wei-Ho},
+           giveni={W\bibinithyphendelim H\bibinitperiod}}}%
+        {{hash=85644a516407970e19e57671c71e5750}{%
+           family={Lee},
+           familyi={L\bibinitperiod},
+           given={Hsin-Chieh},
+           giveni={H\bibinithyphendelim C\bibinitperiod}}}%
+      }
+      \strng{namehash}{12f1cb41735d4e9575386eca06c15a8a}
+      \strng{fullhash}{12f1cb41735d4e9575386eca06c15a8a}
+      \strng{fullhashraw}{12f1cb41735d4e9575386eca06c15a8a}
+      \strng{bibnamehash}{12f1cb41735d4e9575386eca06c15a8a}
+      \strng{authorbibnamehash}{12f1cb41735d4e9575386eca06c15a8a}
+      \strng{authornamehash}{12f1cb41735d4e9575386eca06c15a8a}
+      \strng{authorfullhash}{12f1cb41735d4e9575386eca06c15a8a}
+      \strng{authorfullhashraw}{12f1cb41735d4e9575386eca06c15a8a}
+      \field{sortinit}{T}
+      \field{sortinithash}{9af77f0292593c26bde9a56e688eaee9}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{IEEE Transactions on Audio, Speech, and Language Processing}
+      \field{number}{4}
+      \field{title}{Automatic Evaluation of Karaoke Singing Based on Pitch, Volume, and Rhythm Features}
+      \field{volume}{20}
+      \field{year}{2012}
+      \field{pages}{1233\bibrangedash 1243}
+      \range{pages}{11}
+    \endentry
+    \entry{wang2012}{article}{}{}
+      \name{author}{4}{}{%
+        {{hash=dc8d10990961e368c5bc308c3e572902}{%
+           family={Wang},
+           familyi={W\bibinitperiod},
+           given={Jian-Hong},
+           giveni={J\bibinithyphendelim H\bibinitperiod}}}%
+        {{hash=aed74c2e1e4e814c8b18a22c9c070ac7}{%
+           family={Pan},
+           familyi={P\bibinitperiod},
+           given={Jen-Yi},
+           giveni={J\bibinithyphendelim Y\bibinitperiod}}}%
+        {{hash=6bbbef7a171efe4f184f8f2e17925e6a}{%
+           family={Feng},
+           familyi={F\bibinitperiod},
+           given={Shih-Chuan},
+           giveni={S\bibinithyphendelim C\bibinitperiod}}}%
+        {{hash=561ef8322314eb3f23f71b524107369b}{%
+           family={Deng},
+           familyi={D\bibinitperiod},
+           given={Der-Jiunn},
+           giveni={D\bibinithyphendelim J\bibinitperiod}}}%
+      }
+      \strng{namehash}{5844e35f15a0afa187bc4baaba089121}
+      \strng{fullhash}{f716c8aec6463e7ecd9a34598ed953db}
+      \strng{fullhashraw}{f716c8aec6463e7ecd9a34598ed953db}
+      \strng{bibnamehash}{f716c8aec6463e7ecd9a34598ed953db}
+      \strng{authorbibnamehash}{f716c8aec6463e7ecd9a34598ed953db}
+      \strng{authornamehash}{5844e35f15a0afa187bc4baaba089121}
+      \strng{authorfullhash}{f716c8aec6463e7ecd9a34598ed953db}
+      \strng{authorfullhashraw}{f716c8aec6463e7ecd9a34598ed953db}
+      \field{sortinit}{W}
+      \field{sortinithash}{4315d78024d0cea9b57a0c6f0e35ed0d}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{journaltitle}{International Journal of Communication Systems}
+      \field{number}{8}
+      \field{title}{Enabling multiparty karaoke over Internet based on low-level computers: practice and experiment}
+      \field{volume}{25}
+      \field{year}{2012}
+      \field{pages}{1015\bibrangedash 1033}
+      \range{pages}{19}
+      \verb{doi}
+      \verb 10.1002/dac.1302
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

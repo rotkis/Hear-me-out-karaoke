@@ -44,6 +44,17 @@
   <div class="mut" id="info"></div>
 </section>
 
+<section>
+  <h2>3. Custo por decisão</h2>
+  <p class="mut">Mede separadamente o log-Mel em JavaScript e a inferência do ONNX, sobre as 4 janelas do teste de paridade,
+  depois de 5 execuções de aquecimento. Não precisa de microfone. O resultado também fica em <code>window.__latency</code>.</p>
+  <button id="btnLat" disabled>Medir latência</button>
+  <table id="lat" style="margin-top:12px"></table>
+  <div class="mut" id="latNote"></div>
+  <div style="margin-top:10px"><button class="sec" id="btnCopy" disabled>Copiar JSON</button></div>
+  <pre id="latJson" style="white-space:pre-wrap;font-size:.78rem;user-select:all"></pre>
+</section>
+
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
 <script src="logmel.js"></script>
 <script>
@@ -60,7 +71,7 @@ async function init() {
     logmel = LogMel.makeLogMel({ nFft: meta.nFft, hop: meta.hop, nMels: meta.nMels, nFrames: meta.nFrames, padMode: meta.padMode, filterbank: meta.filterbank });
     session = await ort.InferenceSession.create('model.onnx', { executionProviders: ['wasm'] });
     $('status').textContent = `Modelo carregado (${meta.task}, classes: ${meta.classes.join(', ')}; padding da STFT: ${meta.padMode}).`;
-    $('btnParity').disabled = false; $('btnMic').disabled = false;
+    $('btnParity').disabled = false; $('btnMic').disabled = false; $('btnLat').disabled = false;
   } catch (e) {
     $('status').innerHTML = '<span class="bad">Erro ao carregar:</span> ' + e.message + '<br>Rode <code>python -m http.server 8000</code> dentro de web_test/ e abra http://localhost:8000 (não abra o arquivo direto).';
     console.error(e);
@@ -143,6 +154,67 @@ $('btnMic').onclick = async () => {
     $('btnMic').textContent = 'Parar microfone';
     $('info').textContent = `Taxa de amostragem do contexto: ${ctx.sampleRate} Hz (esperado ${meta.sr}).`;
   } catch (e) { $('info').innerHTML = '<span class="bad">Erro no microfone:</span> ' + e.message; }
+};
+
+// ---------- Custo por decisão ----------
+const qtl = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
+const fmt = (x, d = 1) => x.toFixed(d);
+const bytesOf = (name) => {
+  const e = performance.getEntriesByType('resource').filter(r => r.name.includes(name)).pop();
+  return e ? (e.transferSize || e.encodedBodySize || 0) : 0;
+};
+
+async function measureLatency(N = 100) {
+  const warm = 5, lmMs = [], infMs = [], totMs = [];
+  for (let i = 0; i < warm + N; i++) {
+    const v = vectors[i % vectors.length];
+    const y = Float32Array.from(v.audio);
+    const a = performance.now();
+    const lm = logmel(y);
+    const b = performance.now();
+    await infer(lm);
+    const c = performance.now();
+    if (i >= warm) { lmMs.push(b - a); infMs.push(c - b); totMs.push(c - a); }
+  }
+  const out = {
+    runs: N,
+    lmMedian: qtl(lmMs, .5), lmP95: qtl(lmMs, .95),
+    infMedian: qtl(infMs, .5), infP95: qtl(infMs, .95),
+    totMedian: qtl(totMs, .5), totP95: qtl(totMs, .95),
+    pctBudget: (qtl(totMs, .5) / 500) * 100,
+    ua: navigator.userAgent, cores: navigator.hardwareConcurrency,
+    modelKb: bytesOf('model.onnx') / 1024,
+    ortJsKb: bytesOf('ort.min.js') / 1024,
+    wasmKb: bytesOf('.wasm') / 1024,
+  };
+  $('lat').innerHTML = ['<tr><th>Etapa</th><th>mediana</th><th>p95</th></tr>',
+    `<tr><td>log-Mel em JS</td><td>${fmt(out.lmMedian)} ms</td><td>${fmt(out.lmP95)} ms</td></tr>`,
+    `<tr><td>inferência ONNX</td><td>${fmt(out.infMedian)} ms</td><td>${fmt(out.infP95)} ms</td></tr>`,
+    `<tr><td><b>total por decisão</b></td><td>${fmt(out.totMedian)} ms</td><td>${fmt(out.totP95)} ms</td></tr>`].join('');
+  $('latNote').innerHTML = `A decisão é recalculada a cada 500 ms, então o total consome <b>${fmt(out.pctBudget)}%</b> desse intervalo.
+    Modelo ${fmt(out.modelKb, 0)} KB · ort.min.js ${fmt(out.ortJsKb, 0)} KB · wasm ${fmt(out.wasmKb, 0)} KB · ${out.cores} núcleos.`;
+  window.__latency = out;
+  $('latJson').textContent = JSON.stringify(out);
+  $('btnCopy').disabled = false;
+  return out;
+}
+
+$('btnCopy').onclick = async () => {
+  const txt = $('latJson').textContent;
+  try {
+    await navigator.clipboard.writeText(txt);            // exige https ou localhost
+    $('btnCopy').textContent = 'Copiado';
+  } catch (e) {
+    const r = document.createRange(); r.selectNodeContents($('latJson'));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);   // seleciona para copiar à mão
+    $('btnCopy').textContent = 'Selecionado, copie';
+  }
+};
+
+$('btnLat').onclick = async () => {
+  $('btnLat').disabled = true; $('latNote').textContent = 'Medindo…';
+  try { await measureLatency(); } catch (e) { $('latNote').innerHTML = '<span class="bad">Erro:</span> ' + e.message; }
+  finally { $('btnLat').disabled = false; }
 };
 
 init();

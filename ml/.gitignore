@@ -2,5 +2,6 @@
 __pycache__/
 EMVD/
 outputs/X.npy
+outputs/windows_wave.npy
 outputs/models/
 *.pt

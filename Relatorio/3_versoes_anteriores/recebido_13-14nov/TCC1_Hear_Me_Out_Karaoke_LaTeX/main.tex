@@ -1,0 +1,368 @@
+% TCC 1 — Hear Me Out Karaoke
+% Conteúdo preparado sobre o template oficial fornecido pela equipe.
+% Compilação: pdfLaTeX + Biber + pdfLaTeX + pdfLaTeX.
+\documentclass{tcc}
+\usepackage{amsmath}
+\renewcommand{\inovasemestre}{2º semestre/2026}
+\addbibresource{referencias.bib}
+\begin{document}
+
+\inovacapa{
+\inovatitle{Hear Me Out Karaoke: uma plataforma web de karaokê multiplayer com sincronização de voz e avaliação automática do canto}
+
+\autores{Arthur Carvalho Rotkis, André Alves Toledo Silva, Luís Fernando Souza Gonçalves}
+
+\filiacao{Ciência da Computação, Centro Universitário FEI}
+
+\email{rotkisarthur@gmail.com, andre050403@gmail.com, luisfsouzagoncalves@gmail.com}
+
+\orientador{Orientador: Prof. Dr. Leonardo Anjoletto Ferreira}
+
+\filiacao{Centro Universitário FEI}
+
+\resumo{Este trabalho apresenta o projeto Hear Me Out Karaoke, uma plataforma web de karaokê multiplayer que busca permitir que participantes em uma mesma sala cantem e conversem em tempo real, com reprodução musical sincronizada e avaliação automática do canto. A proposta combina comunicação de áudio por WebRTC, sincronização de relógios, gerenciamento de salas e análise de características acústicas. Diferentemente de abordagens que dependem de uma melodia de referência específica para cada música, o sistema considera pitch, volume e ritmo extraídos do microfone. Para contemplar vozes limpas e distorcidas, o peso atribuído ao pitch varia conforme a confiança do estimador. Como resultado preliminar, foi analisado o conjunto Extreme Metal Vocals Dataset (EMVD), com 760 arquivos de 27 cantores, observando-se diferenças entre a periodicidade estimada em vozes limpas e técnicas distorcidas. Os resultados sustentam a investigação da política proposta, mas ainda exigem validação com microfones e condições reais de uso.}
+
+\keyword{karaokê multiplayer, WebRTC, processamento de áudio, avaliação automática do canto, sincronização, vozes distorcidas.}
+}
+
+\section{Introdução}
+
+Aplicações de entretenimento em rede permitem que pessoas compartilhem atividades mesmo quando não estão no mesmo ambiente físico. Entre essas atividades, o karaokê apresenta um desafio particular: além de reproduzir uma música para todos os participantes, uma aplicação colaborativa precisa coordenar o instante de início da reprodução e oferecer comunicação de voz com atraso suficientemente baixo para que a experiência seja percebida como simultânea. Quando se acrescenta uma funcionalidade de pontuação automática, surge outro desafio: avaliar desempenhos vocais diferentes sem limitar a experiência a um repertório previamente anotado.
+
+O projeto \textit{Hear Me Out Karaoke} propõe uma plataforma web voltada a grupos de amigos, inspirada na dinâmica de salas compartilhadas de aplicações multiplayer. O sistema prevê salas com até seis participantes, comunicação de voz em tempo real, fila de músicas compartilhada e avaliação automática do canto. O acesso será realizado por navegador desktop, sem aplicativo móvel nativo no escopo deste trabalho.
+
+A avaliação automática é especialmente relevante porque soluções tradicionais podem depender de uma faixa vocal de referência ou de arquivos que descrevem as notas esperadas de cada música. Essa dependência dificulta a adoção de um catálogo aberto, no qual os próprios participantes adicionam links de plataformas externas. A proposta deste projeto é avaliar características extraídas diretamente do áudio capturado pelo microfone, considerando pitch, volume e ritmo. Essa escolha exige cuidado com situações em que a frequência fundamental não pode ser estimada de maneira confiável, como ocorre em determinadas técnicas vocais distorcidas.
+
+O problema de pesquisa que orienta o trabalho pode ser sintetizado da seguinte forma: como projetar uma aplicação web de karaokê multiplayer que mantenha a reprodução musical coordenada entre participantes e produza uma avaliação automática que não penalize indevidamente vozes cujo pitch não possa ser estimado com confiança? A questão reúne dois aspectos interdependentes: a experiência coletiva em tempo real e a robustez da avaliação diante da diversidade vocal.
+
+A motivação para o desenvolvimento surgiu da experiência dos autores com salas compartilhadas em jogos musicais, nas quais a sincronização entre participantes é parte central da interação. A transposição dessa dinâmica para o karaokê demanda uma arquitetura que separe o transporte de áudio, a sinalização, o gerenciamento de salas e o processamento responsável pela pontuação. Essa separação também facilita a evolução e a avaliação independente dos componentes.
+
+Este artigo apresenta o contexto e os objetivos do projeto, discute conceitos e trabalhos relacionados, descreve a arquitetura proposta e detalha a metodologia de desenvolvimento e validação. Também são apresentados resultados preliminares obtidos a partir do EMVD. Como se trata do TCC 1, o foco está na especificação da solução, na justificativa das decisões de projeto e na análise exploratória já realizada; funcionalidades ainda planejadas não são apresentadas como implementadas ou validadas em ambiente de produção.
+
+\section{Objetivos}
+
+\subsection{Objetivo geral}
+
+Projetar e desenvolver uma plataforma web de karaokê multiplayer que permita a participação simultânea de usuários em salas compartilhadas, com comunicação de voz em tempo real, reprodução musical sincronizada e avaliação automática do canto baseada em características acústicas extraídas do microfone.
+
+\subsection{Objetivos específicos}
+
+Os objetivos específicos definidos para orientar o desenvolvimento são:
+\begin{itemize}
+    \item projetar o gerenciamento de salas, participantes, permissões e transferência de responsabilidade de hospedagem;
+    \item estabelecer comunicação de áudio entre participantes por meio de WebRTC, utilizando um canal de sinalização para a negociação das conexões;
+    \item especificar um procedimento de sincronização temporal para coordenar o início da reprodução musical;
+    \item definir um mecanismo de pontuação que considere pitch, volume e ritmo, sem exigir uma faixa vocal de referência para cada música;
+    \item investigar uma política adaptativa para reduzir a contribuição do pitch quando o estimador não apresentar confiança suficiente;
+    \item estudar a identificação auxiliar de modos de voz limpa e distorcida, considerando dados do EMVD;
+    \item definir mecanismos de autenticação, autorização e compartilhamento de estado compatíveis com a arquitetura proposta;
+    \item estabelecer experimentos para avaliar latência, comportamento da pontuação e limitações da solução em condições próximas ao uso real.
+\end{itemize}
+
+\section{Requisitos e cenários de uso}
+
+A partir do escopo descrito no SDD, os requisitos foram agrupados em funcionais e de qualidade. Os requisitos funcionais descrevem serviços oferecidos diretamente aos participantes; os requisitos de qualidade orientam decisões de arquitetura e critérios de avaliação. A Tabela \ref{tab:requisitos} sintetiza os requisitos centrais considerados nesta etapa.
+
+\begin{table}[H]
+\centering
+\caption{Síntese dos requisitos do sistema.}
+\label{tab:requisitos}
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|p{0.95cm}|p{1.55cm}|p{3.25cm}|}
+\hline
+\textbf{ID} & \textbf{Tipo} & \textbf{Descrição} \\ \hline
+RF01 & Funcional & Permitir autenticação de usuário registrado e entrada temporária como convidado. \\ \hline
+RF02 & Funcional & Permitir que usuário registrado crie uma sala com até seis participantes. \\ \hline
+RF03 & Funcional & Permitir entrada, saída e consulta do estado da sala. \\ \hline
+RF04 & Funcional & Permitir que somente o host remova participantes. \\ \hline
+RF05 & Funcional & Permitir que qualquer participante adicione músicas à fila compartilhada. \\ \hline
+RF06 & Funcional & Estabelecer comunicação de voz entre participantes por WebRTC. \\ \hline
+RF07 & Funcional & Coordenar o início da reprodução por sincronização temporal. \\ \hline
+RF08 & Funcional & Calcular pontuação com base em características do áudio do microfone. \\ \hline
+RQ01 & Qualidade & Manter baixa latência percebida na comunicação e na reprodução sincronizada. \\ \hline
+RQ02 & Qualidade & Isolar o processamento de pontuação do fluxo de sinalização. \\ \hline
+RQ03 & Qualidade & Permitir múltiplas instâncias do backend com estado compartilhado. \\ \hline
+RQ04 & Qualidade & Proteger endpoints e canais persistentes por autenticação e autorização. \\ \hline
+\end{tabular}
+\end{table}
+
+Os requisitos estabelecem fronteiras importantes para a implementação. Por exemplo, a permissão de criar uma sala não é equivalente à permissão de entrar em uma sala: convidados podem participar de uma sessão existente, mas não podem iniciar uma nova sala. Da mesma forma, a autorização para remover participantes deve ser verificada com base no estado atual da sala, e não apenas na validade geral do token. Um usuário autenticado pode ter deixado de ser host em razão de uma migração anterior.
+
+\subsection{Cenários de uso prioritários}
+
+O primeiro cenário é a criação de uma sala. Um usuário registrado autentica-se, solicita a criação e passa a ocupar a função de host. O backend cria o estado da sala e associa o usuário à lista de participantes. Os demais usuários podem ingressar por meio do identificador da sala, desde que exista uma vaga. Ao entrar, cada participante recebe o estado atual e é anunciado aos demais clientes.
+
+O segundo cenário é a entrada de voz. Após o registro de presença, os navegadores recebem os identificadores necessários para iniciar a negociação WebRTC. A sinalização troca descrições de sessão e candidatos ICE. Quando a conexão é estabelecida, o áudio é transmitido entre os clientes. A saída de um participante deve atualizar o estado da sala e encerrar as conexões correspondentes.
+
+O terceiro cenário é a reprodução de uma música. Qualquer participante envia um link ao catálogo, que verifica se o conteúdo pode ser associado a uma fonte suportada e obtém os metadados necessários. A música é adicionada à fila da sala. Antes da execução, os clientes realizam a sincronização temporal e recebem um instante futuro comum. O início agendado é preferível a um comando imediato porque reduz a dependência do tempo de entrega de cada mensagem.
+
+O quarto cenário é a avaliação do canto. O navegador captura o áudio do microfone, divide o sinal em janelas e extrai as características previstas. O resultado parcial é atualizado ao longo da música. Para usuários registrados, o resultado final é associado ao histórico persistente; para convidados, permanece limitado à sessão. O quinto cenário é a saída do host: o backend seleciona outro participante registrado segundo critério determinístico e atualiza o estado de forma atômica. Se não houver candidato elegível, a sala é encerrada.
+
+\section{Fundamentação teórica}
+
+\subsection{Comunicação em tempo real com WebRTC}
+
+WebRTC (\textit{Web Real-Time Communication}) é um conjunto de tecnologias e interfaces que permite a comunicação de áudio, vídeo e dados diretamente entre navegadores. Em uma aplicação de voz, os participantes podem estabelecer conexões ponto a ponto (P2P), enquanto um servidor de aplicação auxilia na descoberta dos participantes e na troca das informações necessárias à negociação da sessão.
+
+A negociação utiliza descrições de sessão, representadas por SDP (\textit{Session Description Protocol}), e informações de conectividade ICE (\textit{Interactive Connectivity Establishment}). Essas mensagens são trocadas por um canal de sinalização, que pode ser implementado por uma conexão persistente entre o navegador e o backend. É importante distinguir sinalização e mídia: a sinalização coordena o estabelecimento da conexão, mas o áudio pode trafegar diretamente entre os navegadores depois que a conexão P2P é estabelecida.
+
+Kaur et al. apresentam uma aplicação de comunicação por voz baseada em WebRTC e discutem seu uso em uma aplicação web de conversação em tempo real \cite{kaur2023}. Essa abordagem é compatível com a proposta do Hear Me Out Karaoke, na qual o servidor mantém o controle lógico das salas e auxilia a negociação, sem assumir necessariamente o encaminhamento central de todo o áudio.
+
+Para uma sala com seis participantes em topologia de malha completa, cada navegador estabelece conexão com os outros cinco. O total de pares distintos é dado por $n(n-1)/2$, resultando em quinze conexões para $n=6$. A topologia reduz a necessidade de uma infraestrutura central de mídia, mas aumenta o consumo de upload de cada participante e não é adequada, sem alterações, a grupos muito maiores. A limitação de seis participantes é, portanto, uma decisão de escopo e de contenção de custo, e não uma afirmação de escalabilidade ilimitada.
+
+\subsection{Sincronização da reprodução musical}
+
+Em uma atividade musical coletiva, iniciar a reprodução assim que cada cliente recebe uma mensagem pode produzir diferenças temporais. O atraso de rede varia entre participantes; portanto, a ordem de chegada de uma mensagem não representa um instante comum de execução. Uma estratégia mais adequada consiste em estimar a diferença entre os relógios dos clientes e combinar um instante futuro para o início da música.
+
+Wang et al. estudaram um sistema de karaokê multiparte pela Internet e investigaram mecanismos para reduzir a assincronia entre os participantes. O trabalho descreve o uso de sincronização de relógios e reporta, em seus experimentos, atraso de ida e volta inferior a 86 ms para um dos métodos avaliados \cite{wang2012}. Esse valor é utilizado neste projeto como referência bibliográfica para a discussão de latência, não como garantia de desempenho do sistema proposto.
+
+No Hear Me Out Karaoke, antes da reprodução, os clientes realizam trocas de timestamps pelo canal de sinalização. A partir das medições, o sistema estima a diferença temporal entre os relógios e escolhe um instante futuro compartilhado. Cada navegador agenda localmente a reprodução para esse instante. A estratégia evita que o momento de início dependa exclusivamente do tempo de recebimento da mensagem de comando.
+
+\subsection{Características acústicas para avaliação do canto}
+
+A avaliação automática do canto pode considerar diferentes propriedades do sinal vocal. Tsai e Lee propõem uma avaliação baseada em pitch, volume e ritmo, destacando que utilizar somente o volume não representa adequadamente a qualidade de uma interpretação \cite{tsai2012}. O estudo serve como referência para a seleção das dimensões acústicas consideradas neste projeto.
+
+O pitch está relacionado à percepção de altura da voz e, em sinais periódicos, pode ser associado à frequência fundamental. Sua estimativa, entretanto, depende das características do sinal. Ruído, interferências, transientes e sinais com periodicidade pouco definida podem comprometer a estimativa. O algoritmo YIN, descrito por de Cheveigné e Kawahara, é um método de estimação de frequência fundamental que utiliza uma função de diferença e procedimentos para selecionar candidatos de período \cite{decheveigne2002}. A periodicidade estimada pode ser utilizada como indicador de confiança, mas não deve ser interpretada como medida direta de correção musical.
+
+O volume pode ser estimado por medidas de energia, como o valor eficaz (RMS), em janelas temporais. Essa característica permite acompanhar a presença e a intensidade relativa da voz, embora seja sensível à distância do microfone, ao ganho de entrada e ao ruído ambiente. Por isso, a interpretação do volume precisa considerar uma calibração inicial e não deve ser confundida com uma avaliação absoluta da potência vocal.
+
+O ritmo pode ser investigado por meio da detecção de onsets, isto é, instantes em que ocorre o início de eventos acústicos relevantes. No projeto, os onsets extraídos da voz são comparados com a referência temporal associada ao BPM da música. Essa comparação procura avaliar a regularidade temporal da participação sem exigir uma transcrição completa das notas cantadas.
+
+Richard et al. apresentam uma visão abrangente do processamento de sinais de áudio, incluindo análise, modelagem e métodos orientados por dados, contextualizando a diversidade de técnicas disponíveis para sistemas modernos de áudio \cite{richard2023}. Essa visão reforça a necessidade de tratar a captura, o pré-processamento e a extração de características como etapas explícitas da solução.
+
+\subsection{Vozes distorcidas e classificação de modo vocal}
+
+Em gêneros musicais como o heavy metal, são utilizadas técnicas vocais que produzem sinais acústicos diferentes do canto limpo. Growls e screams podem apresentar forte componente aperiódica, ruído e estruturas harmônicas complexas. Nessas condições, a frequência fundamental pode não ser identificável de maneira estável. Kalbag e Lerch estudam a detecção de screams em música heavy metal e analisam representações acústicas para distinguir técnicas vocais extremas \cite{kalbag2022}.
+
+O Extreme Metal Vocals Dataset (EMVD), apresentado por Tailleur et al., reúne gravações de vozes limpas e técnicas distorcidas, incluindo diferentes categorias e registros vocais. O conjunto foi concebido para apoiar o desenvolvimento e a avaliação de modelos relacionados a técnicas vocais extremas \cite{tailleur2024}. No contexto deste trabalho, o EMVD é utilizado para investigar a relação entre tipo de emissão vocal e confiabilidade da estimativa de pitch.
+
+A classificação de modo vocal prevista no projeto é binária e auxiliar: voz limpa ou voz distorcida. O propósito não é identificar e comparar cada técnica vocal específica com uma técnica esperada para determinada música. O rótulo auxilia a interface e a análise dos resultados, enquanto a participação do pitch no cálculo da pontuação depende principalmente da confiança do estimador. Essa distinção evita que uma classificação incorreta, isoladamente, determine toda a pontuação.
+
+\section{Trabalhos relacionados}
+
+\subsection{Sistemas de karaokê com avaliação automática}
+
+O trabalho de Tsai e Lee investiga a avaliação de interpretações de karaokê com base em pitch, volume e ritmo, e compara os resultados do sistema com avaliações humanas \cite{tsai2012}. A contribuição é relevante por demonstrar que diferentes dimensões acústicas podem ser combinadas para avaliar uma interpretação. Entretanto, o método descrito utiliza material de karaokê e informações de referência para a avaliação, enquanto o Hear Me Out Karaoke pretende aceitar músicas adicionadas por links externos sem depender de uma faixa vocal anotada para cada título.
+
+O projeto também considera como referência exploratória o Frank Karaoke, um aplicativo que realiza pontuação de canto a partir do microfone e utiliza estimativa de pitch e medidas de energia. O SDD registra que essa solução influenciou decisões como a calibração inicial do nível de fundo e a suavização temporal da pontuação. Por se tratar de um repositório de software e não de uma publicação científica revisada, suas descrições devem ser interpretadas como referência de implementação, e não como evidência experimental independente.
+
+\subsection{Comunicação de voz e karaokê em rede}
+
+Kaur et al. descrevem uma aplicação web de conversação por voz que utiliza WebRTC \cite{kaur2023}. O estudo oferece uma referência de arquitetura para estabelecer comunicação entre navegadores. Já Wang et al. abordam especificamente o karaokê multiparte pela Internet e investigam a sincronização entre os participantes \cite{wang2012}. O Hear Me Out Karaoke combina essas duas frentes: comunicação de voz em tempo real e coordenação temporal da reprodução musical.
+
+\subsection{Diferencial proposto}
+
+O diferencial pretendido está na integração de quatro elementos: salas multiplayer com governança explícita; comunicação de áudio P2P; reprodução sincronizada por relógios; e pontuação adaptativa que reduz a influência do pitch quando a estimativa é pouco confiável. A proposta não busca classificar técnicas vocais específicas nem exigir uma técnica esperada para cada música. Em vez disso, procura manter uma avaliação útil para diferentes modos de emissão vocal, reconhecendo que a confiabilidade de uma característica acústica varia ao longo do tempo.
+
+\section{Metodologia}
+
+O trabalho adota uma abordagem aplicada de desenvolvimento de software, organizada em etapas de especificação, projeto arquitetural, implementação incremental e avaliação experimental. O SDD baseado na estrutura IEEE 1016 constitui a principal referência de organização da arquitetura, identificando subsistemas, interfaces, dados, interações, decisões e riscos. A metodologia foi estruturada para que os componentes possam ser implementados e avaliados separadamente antes da integração completa.
+
+\subsection{Levantamento e especificação de requisitos}
+
+A primeira etapa consiste em delimitar os atores, permissões e fluxos centrais. Foram definidos dois tipos de identidade: usuário registrado e convidado. O usuário registrado pode criar e hospedar salas, manter histórico de pontuação e participar da eleição de um novo host. O convidado pode entrar em uma sala existente e participar da sessão, mas não pode criar salas nem assumir a hospedagem. Cada sala comporta até seis participantes.
+
+O host é o único participante autorizado a remover outro usuário. Qualquer participante pode adicionar músicas à fila compartilhada. Caso o host saia voluntariamente ou perca a conexão, o sistema deve selecionar deterministicamente outro participante registrado. Se não houver usuário registrado elegível, a sala é encerrada. Essas regras reduzem ambiguidades de autorização e mantêm o comportamento previsível entre instâncias do backend.
+
+\subsection{Projeto da arquitetura}
+
+A arquitetura foi organizada em quatro subsistemas principais: Sala e Presença; Comunicação em Tempo Real; Pontuação; e Autenticação e Segurança. Dois módulos de apoio são compartilhados: Catálogo de Músicas e Estado Compartilhado. A Figura \ref{fig:arquitetura} resume a organização lógica proposta.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\columnwidth]{arquitetura.png}
+\caption{Visão lógica dos subsistemas do Hear Me Out Karaoke.}
+\label{fig:arquitetura}
+\end{figure}
+
+O Subsistema de Sala e Presença controla criação, entrada, saída, limite de participantes, fila e estado da sala. O Subsistema de Comunicação em Tempo Real gerencia a sinalização WebRTC e a sincronização dos relógios, sem transportar diretamente o áudio P2P. O Subsistema de Pontuação processa características acústicas e publica os resultados de maneira assíncrona. O Subsistema de Autenticação e Segurança emite e valida tokens e aplica as políticas transversais de proteção da API.
+
+O Módulo de Catálogo de Músicas resolve os links aceitos, aplica o ajuste de tom previsto no momento da adição e disponibiliza metadados, como BPM. O Módulo de Estado Compartilhado armazena informações de sala que precisam ser acessadas por diferentes instâncias do backend. O desenho prevê que o backend não dependa de estado exclusivo mantido na memória de um único processo, permitindo que instâncias diferentes atendam requisições da mesma sessão.
+
+\subsection{Projeto do mecanismo de pontuação}
+
+A pontuação é calculada em janelas temporais de um segundo. Para cada janela, são extraídos: (i) pitch e indicador de confiança; (ii) volume; (iii) ritmo, a partir dos onsets da voz e do BPM associado à música; e (iv) modo vocal estimado pelo classificador auxiliar. A confiança do pitch é utilizada para controlar sua contribuição no resultado.
+
+A análise preliminar utiliza o CMNDF mínimo do YIN como indicador de periodicidade. Seja $c$ o valor do CMNDF. A política em investigação atribui peso máximo ao pitch quando $c$ é igual ou inferior a 0,10, reduz esse peso linearmente entre 0,10 e 0,20 e zera sua contribuição quando $c$ alcança ou ultrapassa 0,20. A função proposta é apresentada na Equação \ref{eq:peso}.
+\begin{equation}
+w_p(c)=\begin{cases}
+1, & c\leq 0{,}10,\\
+\dfrac{0{,}20-c}{0{,}10}, & 0{,}10<c<0{,}20,\\
+0, & c\geq 0{,}20.
+\end{cases}
+\label{eq:peso}
+\end{equation}
+
+A função representa uma política de ponderação em avaliação, e não um limiar definitivamente validado. Quando o pitch apresenta alta confiança, as dimensões de pitch, volume e ritmo podem contribuir para a pontuação. Quando a confiança é baixa, a pontuação passa a considerar volume e ritmo, acompanhada de uma indicação ao usuário de que o pitch não foi utilizado naquela janela. Os pesos finais de volume e ritmo e a normalização das dimensões ainda precisam ser calibrados com gravações realizadas em condições reais.
+
+A decisão de utilizar a confiança quadro a quadro, em vez de depender exclusivamente do rótulo de voz limpa ou distorcida, procura evitar que uma classificação de modo determine incorretamente a validade do pitch. Uma voz limpa com ruído pode apresentar baixa confiança, enquanto alguns trechos de voz distorcida podem conter periodicidade detectável. Assim, o classificador informa o modo provável, mas o estimador determina a confiabilidade instantânea da característica de pitch.
+
+\subsection{Procedimento de avaliação}
+
+A avaliação foi planejada em duas frentes. Na frente de áudio, o classificador será treinado e avaliado com separação por cantor, evitando que gravações de uma mesma pessoa apareçam simultaneamente nos conjuntos de treino e teste. Serão reportadas métricas como acurácia e acurácia balanceada, além da análise de generalização em dados externos. Para a política de pitch, serão medidas as frações de quadros com estimativa considerada confiável por técnica vocal e registro.
+
+Na frente de comunicação, serão executados experimentos com múltiplas instâncias do backend e clientes simulados em diferentes condições de rede. Serão medidos atraso de sincronização, quantidade de salas concorrentes e consumo de upload por cliente. O valor de 86 ms reportado por Wang et al. é utilizado como referência para comparação, sem pressupor que será necessariamente alcançado pela implementação.
+
+\section{Interações, interfaces e organização dos dados}
+
+A arquitetura define interfaces distintas para reduzir o acoplamento entre os subsistemas. A API de autenticação atende operações de login, emissão e renovação de tokens. A API de salas permite criar, entrar, consultar e sair de uma sala, além de executar operações administrativas autorizadas. O canal de sinalização é persistente e bidirecional, utilizado para mensagens SDP/ICE, eventos de presença, sincronização de relógios e notificações de pontuação. O canal de mídia, por sua vez, conecta diretamente os navegadores por WebRTC.
+
+A interface de pontuação foi descrita no SDD como um fluxo assíncrono de amostras e resultados. Entretanto, a localização definitiva do processamento ainda é uma pendência: uma parte da especificação prevê inferência no cliente, enquanto outra descreve envio de amostras ao backend. A definição final deverá escolher um fluxo coerente. Caso a inferência ocorra no navegador, o canal poderá transportar características ou resultados resumidos, reduzindo o envio de áudio bruto. Caso ocorra no servidor, será necessário considerar largura de banda, privacidade, custo de processamento e escalabilidade. Essa decisão não deve ser considerada resolvida neste TCC 1.
+
+\subsection{Modelo conceitual de dados}
+
+A entidade Usuário representa a identidade persistente de uma pessoa registrada ou a identidade temporária de um convidado. A Sala agrega o identificador, nome, host atual, participantes, fila e instante de criação. Participante representa a presença de uma identidade em uma sala específica, permitindo que um mesmo usuário participe de sessões diferentes em momentos distintos. Música representa um item da fila, com origem externa, metadados temporais, ajuste de tom e autor da inclusão. Score armazena os componentes da avaliação e o resultado combinado, associados a um participante e a um instante da sessão.
+
+A persistência é dividida segundo o ciclo de vida dos dados. Contas e histórico de pontuação de usuários registrados exigem armazenamento durável. Estado de sala, presença, fila ativa e pontuação de convidados são transitórios e podem expirar automaticamente. Essa distinção evita tratar todos os dados como se tivessem a mesma necessidade de retenção. Também permite que o backend consulte o estado da sessão sem depender da memória local de uma única instância.
+
+\subsection{Eventos e consistência do estado}
+
+Eventos de sala precisam ser observados por todos os participantes, mesmo quando suas requisições são atendidas por instâncias distintas do backend. Para isso, o SDD prevê um mecanismo de publicação e assinatura (Pub/Sub) associado ao armazenamento compartilhado. Uma instância que registra a entrada de um participante publica o evento correspondente; as demais instâncias encaminham a notificação aos clientes conectados a elas.
+
+Algumas operações exigem consistência mais forte do que uma simples notificação. A eleição do novo host, por exemplo, não pode ser realizada independentemente por cada réplica, pois duas instâncias poderiam escolher candidatos diferentes. A seleção deve ser executada como operação atômica sobre o estado compartilhado. O mesmo princípio se aplica à remoção de participantes e à atualização da fila: a autorização e a alteração devem considerar a versão corrente do estado da sala.
+
+\subsection{Segurança e proteção das sessões}
+
+O modelo de segurança considera autenticação, autorização e proteção do transporte. HTTPS é obrigatório para as comunicações com o backend. O access token JWT possui duração curta e é enviado no cabeçalho Authorization; o refresh token permanece em cookie httpOnly e secure, reduzindo sua exposição direta a scripts executados no navegador. A política de CORS limita as origens autorizadas, e o rate limiting reduz a possibilidade de abuso dos endpoints públicos.
+
+A autorização é aplicada por operação. A validade de um token demonstra a identidade e a sessão do usuário, mas não garante que ele tenha permissão para executar qualquer ação em qualquer sala. Para realizar um kick, por exemplo, o backend precisa comparar o solicitante com o host atualmente registrado. Para criar uma sala, precisa verificar se a identidade é de usuário registrado. Para entrar, deve verificar a capacidade disponível. Essas verificações devem ocorrer no servidor, sem confiar apenas no estado visual apresentado pelo cliente.
+
+\section{Descrição da solução proposta}
+
+\subsection{Salas, participantes e permissões}
+
+Uma sala possui identificador, nome, host atual, lista de participantes, música em reprodução e instante de criação. Cada participante possui identificador, apelido, vínculo com uma identidade registrada ou temporária e indicação de sua função na sala. A entrada é autorizada após autenticação e depende da disponibilidade de uma vaga. O limite de seis participantes mantém controlado o número de conexões P2P.
+
+A migração do host deve ser determinística. O critério proposto é selecionar o participante registrado com maior tempo de permanência na sala. A operação deve ocorrer de forma atômica no armazenamento compartilhado, evitando que duas instâncias do backend elejam hosts diferentes diante do mesmo evento de desconexão. A remoção de participantes exige validação de que a identidade solicitante corresponde ao host atualmente registrado no estado da sala.
+
+\subsection{Sinalização, mídia e sincronização}
+
+Quando um participante entra em uma sala, o backend registra sua presença e notifica os demais pelo canal de sinalização. Os navegadores trocam mensagens SDP e ICE por esse canal e tentam estabelecer conexões P2P de áudio. A mídia trafega diretamente entre os participantes, enquanto o backend permanece responsável pela coordenação lógica e pela autorização dos eventos.
+
+Antes de iniciar uma música, os clientes executam trocas de timestamps para estimar diferenças de relógio. O backend ou o mecanismo coordenador calcula um instante futuro e o distribui aos participantes. Cada navegador agenda a reprodução localmente para esse instante. O procedimento deverá ser avaliado sob diferentes condições de rede, uma vez que variações de latência e de processamento local podem produzir desvios.
+
+\subsection{Catálogo e fila de músicas}
+
+Qualquer participante pode adicionar uma música à fila por meio de um link de plataforma externa, conforme os serviços efetivamente suportados na implementação. O módulo de catálogo resolve o endereço, obtém ou associa metadados e aplica o ajuste de tom previsto. O BPM disponibilizado pelo catálogo é utilizado como referência para a análise de ritmo. A fila pertence à sala e permanece compartilhada entre todos os participantes; não é uma funcionalidade exclusiva do host.
+
+A aceitação de links externos depende das interfaces, permissões e condições de uso de cada plataforma. Portanto, a arquitetura prevê um módulo de integração, mas a disponibilidade de cada provedor deverá ser confirmada durante a implementação. O escopo não pressupõe que qualquer URL possa ser reproduzida ou processada sem restrições técnicas ou contratuais.
+
+\subsection{Autenticação e segurança}
+
+A proposta utiliza tokens JWT para autenticar requisições. O access token tem curta duração e é enviado no cabeçalho de autorização. O refresh token é mantido em cookie com atributos httpOnly e secure. A política de CORS deve aceitar somente a origem do frontend, e endpoints públicos, como autenticação e criação de sala, devem possuir limitação de taxa. O canal de sinalização também exige token válido durante o handshake.
+
+As credenciais de usuários registrados são associadas a registros persistentes. Convidados recebem identidade temporária baseada em apelido e token de curta duração, sem criação de conta. O histórico de pontuação é persistido apenas para usuários registrados. Pontuações de convidados existem durante a sessão e são descartadas com o encerramento da sala.
+
+\subsection{Dados e persistência}
+
+As entidades centrais são Usuário, Sala, Participante, Música e Score. Usuários registrados e pontuações associadas a eles exigem persistência de longo prazo. Informações transitórias de sala, participantes, fila ativa e pontuações de convidados possuem ciclo de vida limitado à sessão. O projeto prevê armazenamento compartilhado com expiração automática para o estado transitório e banco de dados dedicado para os dados persistentes.
+
+Essa separação evita manter indefinidamente salas abandonadas e permite que múltiplas instâncias do backend consultem o mesmo estado. A escolha tecnológica definitiva do armazenamento deverá ser confirmada na implementação; o SDD considera Redis como alternativa para o estado compartilhado e uma base persistente para contas e histórico.
+
+\section{Plano de implementação e validação}
+
+A implementação será conduzida de forma incremental, priorizando primeiro os fluxos que permitem validar a arquitetura sem depender de todos os módulos simultaneamente. A primeira entrega funcional deverá contemplar autenticação, criação de sala, entrada e saída de participantes e atualização do estado compartilhado. Em seguida, será integrada a sinalização WebRTC e testada a comunicação de áudio entre dois clientes, ampliando-se gradualmente até o limite de seis participantes. A sincronização da reprodução será implementada após a estabilização do canal de sinalização.
+
+O módulo de catálogo será desenvolvido como uma fronteira de integração, de modo que a lógica de fila não dependa diretamente de um provedor externo específico. Essa abstração permite substituir ou restringir integrações conforme as interfaces e condições de uso disponíveis. O subsistema de pontuação poderá ser desenvolvido e testado isoladamente com arquivos de áudio antes de ser conectado à captura do navegador. A integração deverá preservar a separação entre processamento acústico e eventos de sala.
+
+\subsection{Experimentos de comunicação}
+
+Os experimentos de comunicação devem verificar se os participantes iniciam a reprodução em instantes suficientemente próximos e se a voz permanece utilizável durante a sessão. Serão registrados, no mínimo, o instante planejado para reprodução, o instante observado pelo cliente, o desvio entre participantes, a latência de sinalização e a quantidade de conexões ativas. Os testes deverão variar o número de participantes e as condições de rede, incluindo perfis com maior latência e menor capacidade de upload.
+
+A análise não se limitará a uma média global. Serão observados valores de mediana, percentis e dispersão, pois uma média pode ocultar participantes que enfrentam atrasos muito superiores aos demais. Também será registrada a taxa de falhas de estabelecimento WebRTC e a frequência de reconexões. O consumo de upload por cliente será medido para verificar o custo da topologia em malha completa. Se a qualidade cair com o aumento de participantes, poderão ser avaliadas adaptações de bitrate ou, como trabalho futuro, uma arquitetura com unidade seletiva de encaminhamento de mídia (SFU).
+
+\subsection{Experimentos de pontuação}
+
+A avaliação do subsistema de pontuação será dividida em duas perguntas. A primeira é se o estimador de pitch fornece uma medida de confiança capaz de distinguir, em termos estatísticos, os quadros em que a periodicidade é mais evidente. A segunda é se a combinação adaptativa evita que quadros sem pitch confiável prejudiquem a pontuação de participantes que utilizam vozes distorcidas.
+
+Para a primeira pergunta, a fração de quadros confiáveis será calculada por arquivo e agrupada por classe vocal e registro, mantendo a separação por cantor. Para a segunda, será necessário construir cenários controlados com voz limpa, voz distorcida, ruído, fala e silêncio, observando o comportamento do score e a estabilidade temporal. Os resultados deverão ser analisados por classe, e não somente por uma métrica agregada, para evitar que o maior número de amostras de uma categoria esconda erros em outra.
+
+A avaliação com o EMVD deverá ser complementada por gravações obtidas em condições mais próximas às de uso: microfones de notebook e headset, diferentes distâncias, ruído ambiente e vazamento de música. O uso de fones poderá ser recomendado como condição experimental, mas a necessidade de torná-lo obrigatório dependerá dos resultados. Também será necessário comparar a captura destinada à comunicação de voz com a captura destinada à análise, pois cancelamento de eco, supressão de ruído e controle automático de ganho podem beneficiar a chamada e, ao mesmo tempo, alterar características relevantes para a pontuação.
+
+\subsection{Critérios de análise e ameaças à validade}
+
+Os resultados serão interpretados considerando limitações dos dados e do ambiente. O EMVD contém gravações sem acompanhamento instrumental, o que facilita a análise da voz isolada, mas não reproduz a mistura acústica de uma sessão de karaokê. Além disso, a periodicidade do sinal não equivale à correção da nota cantada. Portanto, o experimento preliminar justifica investigar o peso adaptativo, mas não comprova que a pontuação final seja percebida como justa pelos usuários.
+
+Na avaliação de comunicação, resultados obtidos em uma infraestrutura de teste não representam automaticamente o comportamento em todas as redes domésticas. O número de clientes simulados, a distribuição geográfica, o hardware e a qualidade da conexão devem ser registrados para permitir interpretação adequada. Na avaliação do classificador, a separação por cantor é essencial para reduzir vazamento de identidade entre treino e teste. Ainda assim, a generalização para cantores e microfones não presentes no conjunto continuará sendo uma limitação a ser discutida.
+
+\section{Análise das decisões de projeto}
+
+As decisões arquiteturais foram tomadas considerando o escopo acadêmico, a experiência pretendida e a infraestrutura que será necessária para validar o protótipo. Cada decisão envolve benefícios e limitações; por isso, a arquitetura não deve ser interpretada como uma solução universal, mas como uma composição de escolhas adequadas ao limite de participantes e aos objetivos definidos para este trabalho.
+
+\subsection{Topologia P2P em comparação com SFU}
+
+A comunicação P2P evita que o servidor da aplicação receba e retransmita todos os fluxos de áudio. Essa opção reduz o papel do backend no transporte de mídia e permite concentrar sua responsabilidade em sinalização, autenticação e estado das salas. Para seis participantes, cada navegador mantém cinco conexões, totalizando quinze pares na sala. O número de conexões cresce quadraticamente com o número de participantes, o que limita a expansão dessa topologia.
+
+Uma SFU (\textit{Selective Forwarding Unit}) recebe os fluxos publicados pelos clientes e os encaminha aos destinatários, sem necessariamente misturar o áudio. Essa alternativa pode reduzir o número de conexões de saída mantidas por cada navegador, mas introduz infraestrutura adicional, custos de operação e um componente central no caminho da mídia. Como o limite atual é de seis participantes, o projeto prioriza P2P e mantém a SFU como alternativa futura caso os testes indiquem limitações relevantes de upload ou qualidade.
+
+\subsection{Estado compartilhado e escalabilidade}
+
+Manter o estado de sala exclusivamente na memória de uma instância simplificaria o protótipo inicial, mas criaria dependência entre uma sessão e o processo que a atende. Em um cenário com balanceador de carga, requisições subsequentes poderiam chegar a outra instância, que não teria conhecimento da sala. O uso de armazenamento compartilhado e mensageria Pub/Sub evita essa dependência e permite que diferentes instâncias observem os mesmos eventos.
+
+A contrapartida é a necessidade de tratar concorrência e consistência. Operações como eleição de host, remoção e alteração da fila não podem depender de decisões locais independentes. O estado compartilhado deverá oferecer operações atômicas ou mecanismos equivalentes de controle de concorrência. A escolha de Redis registrada no SDD é uma possibilidade para o estado transitório, mas a implementação deverá avaliar expiração, disponibilidade e recuperação após falhas.
+
+\subsection{Catálogo aberto e ausência de referência vocal}
+
+A opção por receber links externos busca permitir que os participantes escolham músicas sem depender de um catálogo fechado. Isso amplia a variedade de conteúdo, mas também reduz o controle que o sistema possui sobre a fonte de áudio e seus metadados. A disponibilidade de reprodução, extração de BPM e ajuste de tom depende das capacidades técnicas e das condições de uso de cada serviço integrado. O módulo de catálogo foi concebido para isolar essas diferenças e impedir que a lógica de sala dependa de um único provedor.
+
+A avaliação sem uma faixa vocal de referência segue a mesma intenção de manter o catálogo aberto. O sistema não procura verificar se o usuário reproduziu exatamente a melodia original, mas combinar características do próprio desempenho. Essa abordagem permite avaliar aspectos gerais de emissão e ritmo, porém limita o significado do score: ele não deve ser apresentado como medida absoluta de qualidade musical nem como comparação direta com uma interpretação de referência. Essa limitação deverá ser comunicada na interface e considerada na avaliação com usuários.
+
+\subsection{Identidade registrada e convidado}
+
+A existência de dois níveis de identidade procura equilibrar facilidade de entrada e continuidade do histórico. O convidado consegue participar de uma sessão sem criar uma conta, reduzindo etapas para uma atividade casual. Por outro lado, a criação de salas e a manutenção de histórico ficam associadas a usuários registrados. Essa separação também simplifica a regra de migração de host, pois apenas identidades persistentes podem assumir a responsabilidade de hospedagem.
+
+A política tem uma consequência explícita: se o host sair e todos os participantes restantes forem convidados, a sala será encerrada. Embora isso possa interromper a sessão, o comportamento evita transferir uma responsabilidade persistente a uma identidade temporária. O SDD registra como possibilidade futura permitir um host temporário ou notificar convidados para que criem uma conta antes da saída do host, mas essas alternativas não fazem parte dos requisitos atuais.
+
+\section{Resultados preliminares e discussão}
+
+\subsection{Análise exploratória do EMVD}
+
+Foi realizada uma análise preliminar de 760 arquivos do EMVD, provenientes de 27 cantores. Para cada arquivo, foram considerados os primeiros vinte segundos. O objetivo foi medir a fração de quadros com voz em que o estimador YIN apresenta periodicidade compatível com diferentes limiares de CMNDF, além da fração de quadros que o pYIN marca como vozeados. A Tabela \ref{tab:emvd} apresenta as medianas por arquivo registradas no SDD.
+
+\begin{table}[H]
+\centering
+\caption{Mediana da fração de quadros com indicação de pitch confiável no EMVD.}
+\label{tab:emvd}
+\small
+\begin{tabular}{|p{1.45cm}|r|r|r|r|r|}
+\hline
+\textbf{Técnica} & \textbf{Arq.} & \textbf{0,10} & \textbf{0,20} & \textbf{0,30} & \textbf{pYIN} \\ \hline
+Voz limpa & 303 & 0,98 & 0,99 & 0,99 & 1,00 \\ \hline
+Death Growl & 182 & 0,00 & 0,04 & 0,12 & 0,31 \\ \hline
+Hardcore Scream & 163 & 0,02 & 0,09 & 0,27 & 0,57 \\ \hline
+Black Shriek & 112 & 0,00 & 0,02 & 0,07 & 0,27 \\ \hline
+\end{tabular}
+\end{table}
+
+Os resultados mostram uma diferença expressiva entre voz limpa e as técnicas distorcidas analisadas. Com limiar CMNDF de 0,20, a mediana da fração de quadros considerados periódicos foi 0,99 para voz limpa, enquanto variou de 0,02 a 0,09 nas categorias distorcidas. O Hardcore Scream apresentou a maior sobreposição entre as técnicas distorcidas, com mediana de 0,09 nesse limiar e 0,27 quando o limiar foi ampliado para 0,30.
+
+O pYIN marcou como vozeada uma fração maior de quadros nas categorias distorcidas do que a fração considerada periódica pelo critério adotado para o YIN. Esse resultado evidencia que diferentes estimadores e critérios de decisão podem produzir interpretações distintas sobre a presença de pitch. Além disso, a análise mede periodicidade e atividade estimada, não a correção da frequência fundamental em relação a uma nota de referência. Como o experimento não dispõe de uma referência de $f_0$ para cada quadro, não é possível concluir que os valores estimados estejam musicalmente corretos.
+
+A análise sustenta a investigação de uma política adaptativa: quando há periodicidade confiável, o pitch pode contribuir para a avaliação; quando não há, sua influência pode ser reduzida sem eliminar a pontuação baseada em volume e ritmo. Entretanto, os dados do EMVD foram gravados em estúdio, com microfone de palco e sem acompanhamento instrumental. O ambiente real de karaokê inclui microfones de notebook ou fones, ruído, reverberação e vazamento da música reproduzida. Assim, os resultados não demonstram, por si só, que o mecanismo funcionará com a mesma separação em uso real.
+
+\subsection{Decisões arquiteturais preliminares}
+
+A escolha de uma topologia P2P para até seis participantes procura reduzir o tráfego de mídia pelo servidor e simplificar a infraestrutura inicial. Em contrapartida, cada participante envia seu áudio aos demais cinco integrantes, o que pode ser limitante em conexões com baixa capacidade de upload. A validação deverá medir esse consumo e verificar se a qualidade precisa ser ajustada conforme o número de participantes.
+
+A separação do processamento de pontuação em relação à sinalização procura impedir que picos de uso de CPU afetem o estabelecimento das conexões ou a troca de eventos da sala. O projeto também prevê backend sem estado local exclusivo, com estado compartilhado entre réplicas, para permitir escalabilidade horizontal. Essas decisões são hipóteses arquiteturais que ainda precisam ser confirmadas por testes de carga e integração.
+
+\subsection{Limitações e pontos em aberto}
+
+O SDD registra pontos que precisam ser resolvidos antes da implementação final. Um deles é a localização do processamento do áudio: a descrição do subsistema de pontuação indica que o classificador é executado no cliente, enquanto a descrição de interfaces prevê o envio de amostras ao subsistema de pontuação no servidor. Essa divergência deve ser resolvida e refletida de maneira consistente no desenho arquitetural. A proposta técnica em avaliação considera treinamento em Python e inferência no navegador por meio de modelo exportado para ONNX, mas essa stack ainda deve ser confirmada.
+
+Também permanecem em aberto os pesos finais de volume e ritmo, a calibração do limiar de confiança com microfones reais e a estratégia de tratamento do vazamento de áudio. O uso de fones, filtros, calibração do ruído de fundo e fluxos de captura separados para comunicação e pontuação são alternativas registradas para investigação, não requisitos já validados. A integração com plataformas externas depende de restrições de acesso e dos mecanismos de reprodução permitidos por cada serviço.
+
+\section{Considerações finais}
+
+Este artigo apresentou a proposta do Hear Me Out Karaoke, uma plataforma web de karaokê multiplayer que integra salas compartilhadas, comunicação de voz em tempo real, reprodução musical sincronizada e avaliação automática do canto. A arquitetura foi organizada em subsistemas com responsabilidades distintas, contemplando gerenciamento de salas, comunicação, pontuação, autenticação e módulos compartilhados de catálogo e estado.
+
+A principal contribuição técnica investigada é a utilização da confiança do estimador de pitch para ajustar sua participação na pontuação. A análise preliminar do EMVD indicou que, nos dados avaliados, a voz limpa apresenta fração de quadros periódicos substancialmente maior do que as categorias distorcidas. Esse resultado oferece justificativa inicial para a política adaptativa, mas não substitui a validação com microfones e condições de karaokê reais.
+
+Como continuidade, serão priorizadas a resolução das pendências arquiteturais, a implementação incremental dos subsistemas, a calibração das características acústicas e a realização de experimentos de latência e carga. Também será necessário avaliar o impacto do vazamento de música no microfone, a qualidade da comunicação P2P e a generalização do classificador para gravações fora do domínio do EMVD. Dessa forma, o TCC 1 estabelece a fundamentação e o projeto da solução, enquanto a validação integrada e a análise dos resultados de uso permanecem como etapas posteriores do trabalho.
+
+\section{Referências}
+\label{sec:referencias}
+\printbibliography[heading=none]
+
+\end{document}

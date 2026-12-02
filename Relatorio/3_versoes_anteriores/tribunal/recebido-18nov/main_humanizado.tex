@@ -1,0 +1,221 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% Compilação: pdfLaTeX (duas execuções para atualizar referências)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,top=1.8cm,bottom=1.8cm,left=1.65cm,right=1.65cm,columnsep=0.55cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{caption}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{2pt}
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small,labelfont=bf}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\keywordname}{Palavras-chave}
+\newcommand{\BA}{\mathrm{BA}}
+
+\title{\vspace{-1.2em}\bfseries Hear Me Out Karaoke: plataforma web de karaokê\ multiplayer com pontuação automática sem faixa de referência}
+\author{Arthur Carvalho Rotkis$^{1}$ \and André Alves Toledo Silva$^{1}$ \and Luís Fernando Souza Gonçalves$^{1}$\\[-2pt]
+\small $^{1}$Ciência da Computação, Centro Universitário FEI\\
+\small \texttt{rotkisarthur@gmail.com}, \texttt{andre050403@gmail.com}, \texttt{luisfsouzagoncalves@gmail.com}\\
+\small Orientador: Prof. Dr. Leonardo Anjoletto Ferreira\\
+\small Centro Universitário FEI}
+\date{2º semestre de 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+	O Hear Me Out Karaoke é uma proposta de plataforma web de karaokê multiplayer em que até seis pessoas cantam na mesma sala, conversam por voz em tempo real e recebem uma nota automática do canto sem depender de uma faixa vocal de referência pré-gravada. Este trabalho descreve a arquitetura projetada e os resultados da etapa de inteligência artificial já desenvolvida. O classificador binário de voz limpa ou distorcida, que inclui guturais e screams, foi treinado com dados do conjunto EMVD, e uma política definida aqui pondera o pitch pela confiança do estimador YIN. Uma rede neural convolucional (CNN) de aproximadamente 60 mil parâmetros alcançou acurácia balanceada de $0{,}992\pm0{,}006$ em cantores não vistos e ficou acima de 0,90 sob ruído ou música de fundo com relação sinal-ruído de 10 dB. Com a música no mesmo nível RMS da voz, a CNN chegou a valores entre 0,83 e 0,87, enquanto a baseline baseada só em um limiar da confiança do YIN ficou entre 0,50 e 0,53. O modelo foi exportado para ONNX, ocupa 239 KB e teve a paridade numérica verificada para execução no navegador. Um estudo exploratório com seis covers não encontrou concordância estatisticamente demonstrável entre os métodos de pontuação de pitch e as avaliações humanas. O MVP apresentado tem uma sala mínima com dois participantes, voz P2P e processamento de pitch; a arquitetura completa para seis participantes e a sincronização de reprodução seguem como etapas de implementação e validação.
+\end{abstract}
+\noindent\textbf{\keywordname:} karaokê; voz distorcida; classificação de áudio; CNN; ONNX; WebRTC.
+
+\section{Introdução}\label{sec:intro}
+O Hear Me Out Karaoke nasceu das partidas de AnimeMusicQuiz (AMQ) com amigos. Nelas, várias pessoas jogam na mesma sessão em tempo real, cada uma no seu dispositivo, e isso faltava nos aplicativos de karaokê que conhecíamos. A proposta é uma plataforma acessada pelo navegador, com salas de até seis participantes, voz em tempo real, músicas adicionadas por links externos e pontuação automática do canto.
+
+A proposta tem três dificuldades. A primeira é avaliar o canto sem comparar a voz do participante com uma faixa vocal de referência: isso permite trabalhar com um catálogo aberto de músicas, mas torna a avaliação mais difícil. A segunda são as vozes distorcidas, como guturais e screams, comuns em estilos como o heavy metal. Nessas técnicas a frequência fundamental pode não ser claramente perceptível, o que reduz a confiabilidade dos estimadores de pitch. A terceira é manter a consistência das salas e sincronizar a reprodução entre participantes ligados por redes distintas.
+
+O trabalho investiga duas questões a partir dessas dificuldades: (i) se é possível identificar no navegador, sem faixa de referência, quando o pitch é confiável o suficiente para entrar na pontuação; e (ii) se métodos de pontuação de pitch sem referência concordam com avaliadores humanos. O TCC I responde em parte à primeira. A segunda continua inconclusiva, porque o estudo exploratório tem poucas amostras.
+
+\subsection{Objetivos}
+O objetivo geral é desenvolver uma plataforma web de karaokê multiplayer sobre sistemas distribuídos, capaz de gerenciar salas de até seis participantes, oferecer voz em tempo real e reprodução sincronizada e avaliar automaticamente o canto em músicas adicionadas por links externos, sem faixa de referência pré-definida.
+
+Os objetivos específicos são: (i) especificar a arquitetura distribuída do sistema; (ii) treinar e avaliar um classificador de voz limpa ou distorcida; (iii) definir uma política que pondere o pitch pela confiança do estimador; (iv) avaliar a robustez do classificador diante de ruído, música de fundo e degradações de microfone; (v) executar o modelo no navegador; (vi) implementar progressivamente salas, presença, comunicação P2P e reprodução sincronizada; e (vii) investigar métodos de pontuação de pitch e sua relação com avaliações humanas.
+
+\subsection{Organização}
+A Seção~\ref{sec:rel} discute os trabalhos relacionados e os conceitos utilizados. A Seção~\ref{sec:arq} apresenta requisitos, arquitetura e estado de implementação. A Seção~\ref{sec:met} descreve os dados e métodos da etapa de inteligência artificial. As Seções~\ref{sec:res} e~\ref{sec:expl} trazem, respectivamente, os resultados do classificador e o estudo exploratório de pontuação de pitch. As Seções~\ref{sec:disc} e~\ref{sec:conc} fecham com as limitações, as conclusões e as atividades previstas para o TCC II.
+
+\section{Fundamentação teórica e trabalhos relacionados}\label{sec:rel}
+\subsection{Pontuação automática de canto}
+Tsai e Lee \cite{tsai2012} avaliam canto de karaokê por pitch, volume e ritmo e relatam correlação de Pearson de 0,82 com notas humanas, mas dependem de uma faixa vocal de referência. Nakano et al. \cite{nakano2006} investigam melodias desconhecidas pela precisão de intervalos de pitch e por características de vibrato, sem exigir uma transcrição completa das notas. O repositório Frank Karaoke \cite{frank} é o trabalho mais próximo da aplicação proposta: usa YIN em um aplicativo Android, pontua vídeos do YouTube em tempo real e oferece diferentes modos de pontuação. A abordagem é individual e descarta quadros de baixa confiança, o que dificulta o tratamento de vozes distorcidas.
+
+\subsection{Voz distorcida e estimativa de pitch}
+O conjunto EMVD reúne gravações de técnicas extremas de vocalização no heavy metal, entre elas Death Growl, Black Shriek, Hardcore Scream e Grind Inhale, com anotações de técnica e qualidade de execução \cite{emvd}. Trabalhos como o de Kalbag e Lerch \cite{kalbag2022} investigam a detecção de screams em músicas completas. Aqui o EMVD serve para treinar um classificador binário que separa voz limpa de voz distorcida.
+
+A frequência fundamental pode ser estimada por métodos no domínio do tempo. O YIN \cite{yin} usa uma função de diferença e sua normalização cumulativa (CMNDF) para reduzir erros de oitava e sub-harmônicos. O mínimo da CMNDF serve de indicador de periodicidade: quanto menor o valor, mais periódico o sinal e maior a confiança potencial na estimativa de pitch. A classificação dos modos de voz parte de um espectrograma log-Mel, que representa o conteúdo espectral em bandas perceptuais e entra na CNN como uma imagem.
+
+Além do pitch, o score prevê volume e ritmo. O volume pode ser estimado por medidas de energia, como o RMS, mas depende da distância do microfone, do ganho de entrada e do ruído ambiente. O ritmo pode ser investigado por detecção de onsets e comparação com a grade temporal da música. Os pesos desses dois componentes ainda precisam ser calibrados.
+
+\subsection{Comunicação e sincronização}
+A voz pode trafegar diretamente entre navegadores por WebRTC, deixando ao servidor só a sinalização, ou passar por um servidor central de mídia, como uma SFU. A arquitetura proposta prioriza P2P para salas pequenas. Para sincronizar a reprodução, o relógio dos clientes precisa ser estimado antes, e o início da música é agendado para um instante futuro comum. Wang et al. \cite{wang2012} apresentam resultados que motivam a meta de atraso inferior a 86 ms; o valor é referência de projeto, não medição deste trabalho.
+
+\section{Requisitos e arquitetura proposta}\label{sec:arq}
+A arquitetura seguiu o documento de projeto de software (SDD), na organização recomendada pela IEEE 1016. Convém separar a arquitetura-alvo do que está de fato implementado: o suporte a seis participantes, o backend distribuído com réplicas, a sincronização de reprodução e a validação de latência continuam como trabalho de implementação e experimentação do TCC II.
+
+\subsection{Escopo e requisitos}
+A versão-alvo tem salas de até seis participantes, com host e convidados, entrada de usuários registrados ou convidados, remoção de participantes pelo host e migração automática de host. As músicas entram por links externos (YouTube, Spotify e SoundCloud), com ajuste de tom, voz em tempo real e pontuação automática sem faixa vocal de referência. O acesso é por navegador de computador; um aplicativo móvel nativo fica fora do escopo.
+
+Os requisitos funcionais são: RF1, criar e entrar em salas de até seis participantes; RF2, transmitir voz em tempo real; RF3, adicionar músicas por link e permitir ajuste de tom e BPM; RF4, sincronizar a reprodução; RF5, pontuar o canto sem faixa de referência; RF6, permitir acesso registrado ou como convidado; RF7, oferecer governança da sala e migração de host; e RF8, manter histórico de pontuação para usuários registrados. Os requisitos não funcionais incluem baixa latência, escalabilidade horizontal, segurança de API, isolamento do custo de pontuação em relação à sinalização e acesso por navegador.
+
+\subsection{Decomposição da arquitetura}
+A solução tem quatro subsistemas principais: (i) sala e presença, que cuidam de criação, entrada, saída e governança; (ii) comunicação em tempo real, com a sinalização WebRTC e a sincronização de relógio; (iii) pontuação, executada no cliente e separada da sinalização; e (iv) autenticação e segurança, com tokens JWT de curta duração, HTTPS, CORS restrito e limite de requisições. Dois módulos de apoio completam o desenho: o catálogo de músicas, que resolve links e metadados, e o estado compartilhado, que guarda informação de sala e de sessão com expiração automática.
+
+No navegador, a interface é prevista em Next.js. A captura de áudio e a pontuação usam Web Audio, YIN e o modelo ONNX. A voz trafega direto entre os participantes por WebRTC. No servidor, componentes em Go tratam salas, presença, sinalização, relógio, catálogo, estado compartilhado e autenticação. Na topologia P2P proposta, o servidor não retransmite o áudio.
+
+\begin{table}[t]
+	\centering\small
+	\caption{Principais decisões arquiteturais e justificativas.}
+	\begin{tabularx}{\columnwidth}{p{0.34\columnwidth}Y}
+		\toprule
+		\textbf{Decisão}                  & \textbf{Justificativa}                                                                         \\
+		\midrule
+		Voz P2P                           & Evita que o servidor receba e retransmita todos os fluxos de áudio.                            \\
+		Malha para até seis participantes & Mantém a solução simples para salas pequenas; cada cliente mantém até cinco conexões de saída. \\
+		Relógio sincronizado              & Permite agendar o play para um instante comum, em vez de iniciar ao receber o comando.         \\
+		Estado compartilhado              & Evita dependência da sessão em uma única instância do backend.                                 \\
+		Pontuação no cliente              & Isola o processamento de áudio e a inferência da sinalização em tempo real.                    \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\subsection{Fluxos previstos e consistência}
+No fluxo de entrada, o usuário acessa a sala como registrado ou convidado. Depois de validar o limite de participantes, o subsistema de sala avisa os outros clientes e a sinalização troca as mensagens SDP e ICE para abrir a conexão P2P. Na reprodução sincronizada, os clientes trocam timestamps para estimar a diferença entre relógios; em seguida recebem um instante futuro comum e agendam o início da música. No catálogo, um participante envia um link, que é validado e convertido em metadados para a fila. Na pontuação, o cliente processa o áudio do microfone e publica os resultados sem bloquear a voz.
+
+Numa implantação com várias instâncias do backend, os eventos de sala precisam ser distribuídos entre elas. Operações como remoção de participantes, atualização da fila e eleição de host exigem alteração atômica do estado compartilhado. A implementação incremental prevista começa por autenticação, salas e estado compartilhado, avança para sinalização e voz P2P e só depois incorpora reprodução sincronizada, catálogo e integração completa da pontuação.
+
+\subsection{Estado atual e itens ainda não validados}
+O MVP demonstrado tem a sala com dois participantes, a voz P2P e o processamento de pitch. A arquitetura para seis participantes, a migração automática de host, o backend com réplicas e o catálogo integrado seguem como especificação e etapas de desenvolvimento, e o atraso inferior a 86 ms ainda não foi medido no ambiente do projeto. A topologia P2P pode chegar a 15 conexões entre seis participantes e depende da qualidade do upload e das condições de NAT; STUN/TURN entra como apoio, e uma SFU continua como alternativa para salas maiores.
+
+\section{Método de inteligência artificial}\label{sec:met}
+\subsection{Dados e pré-processamento}
+Foi utilizado o EMVD \cite{emvd}. Ficaram de fora os arquivos com avaliação de execução igual a zero e a técnica Grind Inhale, o que resultou em 760 clipes de 27 cantores, com aproximadamente 95 minutos de áudio. A classe limpa tem 303 arquivos; a distorcida reúne Death Growl (182), Hardcore Scream (163) e Black Shriek (112). O áudio foi reamostrado para 16 kHz, normalizado pelo pico e dividido em janelas de um segundo, com passo de 0,5 s. Janelas quase silenciosas foram descartadas após a normalização RMS. Cada janela virou uma representação log-Mel com 64 bandas e 100 quadros, usando STFT de 512 pontos e passo de 10 ms.
+
+O conjunto resultante tem 10.152 janelas: 4.258 limpas e 5.894 distorcidas. A cobertura por cantor é desigual, então a validação principal usa cinco folds separados por cantor, estratificados por classe, com semente fixa 42. Nenhum cantor aparece ao mesmo tempo no treino e no teste de um mesmo fold. Uma divisão aleatória por arquivo também foi feita para comparação, mas não serve como resultado principal, porque deixa a identidade dos cantores aparecer nos dois conjuntos.
+
+\subsection{Modelos e treinamento}
+As baselines incluem regressão logística e random forest com 300 árvores, treinadas sobre 189 atributos derivados do log-Mel: estatísticas espectrais, MFCCs e fluxo espectral. A CNN, implementada em PyTorch, tem quatro blocos convolucionais 3$\times$3, com 16, 32, 64 e 64 filtros, normalização, ReLU e pooling, seguidos de pooling global, dropout de 0,3 e camada de saída. O modelo soma 60.530 parâmetros.
+
+O treinamento usa AdamW, taxa de aprendizado inicial de 0,001, decaimento de peso $10^{-4}$, batch de 128 e até 30 épocas, com parada antecipada. A perda é entropia cruzada com pesos por classe. A augmentation aplicada inclui ganho aleatório de $\pm10$ dB, ruído gaussiano leve e máscaras de frequência e tempo. Como a augmentation não mistura ruído rosa nem música, os testes de robustez com essas degradações medem generalização para condições que o treino não simulou.
+
+Uma baseline simples também foi avaliada a partir da confiança do YIN. Para cada janela, calcula-se a fração de quadros cuja CMNDF fica abaixo de 0,20, e um único limiar, escolhido só com os dados limpos de treino de cada fold, classifica a janela. A mediana da confiança foi testada como alternativa. O limiar não é reajustado nos áudios degradados.
+
+\subsection{Confiança do pitch e política de ponderação}
+O pitch é estimado pelo YIN com interpolação parabólica, janela de 64 ms e passo de 10 ms. A confiança de cada quadro é o mínimo da CMNDF na faixa de 65--1000 Hz. Valores baixos indicam maior periodicidade. O peso aplicado ao pitch é definido por:
+\begin{equation}
+	\rho(c)=\min\left(1,\max\left(0,\frac{0{,}20-c}{0{,}10}\right)\right),
+	\label{eq:peso}
+\end{equation}
+onde $c$ é a confiança do quadro. O peso vale 1 até $c=0{,}10$, decresce linearmente e chega a zero em $c=0{,}20$. Quando não há pitch confiável, como pode acontecer em voz distorcida, fala ou rap, a contribuição do pitch é reduzida ou anulada.
+
+O score completo proposto combina pitch ponderado, volume e ritmo. Neste TCC I foram avaliados experimentalmente o classificador de modo de voz e a política de ponderação do pitch. Os pesos de volume e ritmo ainda não foram calibrados, então o score completo não está validado.
+
+\subsection{Teste de robustez e execução no navegador}
+Cada modelo foi avaliado em janelas de teste com três tipos de degradação: (i) ruído rosa com SNR de 20, 10 e 0 dB; (ii) música instrumental de três estilos (metal, rock e música calma), separada da voz com Demucs, nos mesmos níveis de SNR; e (iii) simulação de microfone ruim por filtro passa-banda de 200 a 4000 Hz e saturação suave. Depois da degradação, as janelas foram renormalizadas. As métricas foram acurácia balanceada e recall por classe.
+
+O modelo final foi exportado para ONNX, com normalização e softmax incorporados, e executado no navegador com onnxruntime-web em WASM. O espectrograma log-Mel é recalculado em JavaScript e comparado à implementação de treinamento. A captura usa AudioWorklet a 16 kHz, com cancelamento de eco, supressão de ruído e controle automático de ganho desativados. A inferência roda a cada 0,5 s. Uma suavização exponencial da probabilidade de voz distorcida e a histerese entre 0,4 e 0,6 evitam que o rótulo oscile.
+
+\section{Resultados do classificador}\label{sec:res}
+\subsection{Desempenho em cantores não vistos}
+A Tabela~\ref{tab:resultados} apresenta a acurácia balanceada média e o desvio padrão entre os cinco folds separados por cantor. Na classificação binária, a CNN sem augmentation alcançou $0{,}992\pm0{,}006$, e a versão com augmentation obteve $0{,}987\pm0{,}013$. A baseline de limiar da CMNDF atingiu $0{,}943\pm0{,}014$. Nas quatro classes, a CNN com augmentation obteve 0,834 e o random forest, 0,814; a diferença fica abaixo da variação entre folds, o que não permite afirmar superioridade.
+
+\begin{table}[t]
+	\centering\small
+	\caption{Acurácia balanceada por janela (média $\pm$ desvio entre cinco folds).}
+	\label{tab:resultados}
+	\begin{tabular}{lcc}
+		\toprule
+		\textbf{Modelo}      & \textbf{Binário}    & \textbf{Quatro classes} \\
+		\midrule
+		Limiar da CMNDF      & $0{,}943\pm0{,}014$ & --                      \\
+		Regressão logística  & $0{,}959\pm0{,}019$ & $0{,}769\pm0{,}028$     \\
+		Random forest        & $0{,}976\pm0{,}013$ & $0{,}814\pm0{,}044$     \\
+		CNN com augmentation & $0{,}987\pm0{,}013$ & $0{,}834\pm0{,}045$     \\
+		CNN sem augmentation & $0{,}992\pm0{,}006$ & não avaliado            \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+A separação entre voz limpa e distorcida é quase completa. Somando as três classes distorcidas, o classificador acerta a condição de distorção em 96,6\% dos casos de Death Growl, 97,6\% de Hardcore Scream e 98,5\% de Black Shriek. Os erros das quatro classes se concentram entre as próprias técnicas distorcidas, e por isso a aplicação usa a classificação binária, sem tentar identificar a técnica vocal.
+
+A divisão aleatória por arquivo deu resultados aparentemente melhores para os modelos simples, porque os mesmos cantores aparecem em treino e teste. Isso indica vazamento de identidade vocal e é o motivo de a divisão por cantor ser a avaliação principal.
+
+\subsection{Robustez a degradações}
+As CNNs mantiveram acurácia balanceada acima de 0,90 com microfone ruim, ruído rosa a 10 dB e música de fundo a 10 dB. Com música no mesmo nível RMS da voz, ficaram entre 0,83 e 0,87. A baseline de limiar da CMNDF caiu para 0,50--0,53 nessa condição. O random forest sobre atributos espectrais já perdia desempenho a 10 dB em algumas condições, chegando a valores entre 0,51 e 0,65.
+
+O microfone ruim reduziu as CNNs em 0,7 a 1,8 ponto percentual. Ruído rosa a 0 dB, no mesmo nível RMS da voz, prejudicou todos os métodos. Os números mostram robustez em condições moderadas, mas não sustentam desempenho confiável quando o ruído se aproxima ou supera o nível da voz.
+
+\subsection{Confiabilidade do pitch e modelo no navegador}
+Nos dados de estúdio, a mediana da fração de quadros com pitch confiável foi 0,99 para voz limpa, com o limiar CMNDF de 0,20. Nas técnicas distorcidas, ficou entre 0,02 e 0,09. Essa diferença justifica reduzir o peso do pitch quando o estimador não encontra periodicidade suficiente. A medida, porém, indica periodicidade e não prova sozinha que a frequência fundamental estimada esteja correta.
+
+O modelo ONNX ocupa 239 KB. A maior diferença entre as saídas do PyTorch e do ONNX foi $6\times10^{-8}$, e a diferença entre o log-Mel em JavaScript e o do treinamento ficou abaixo de $3\times10^{-6}$, o que mostra paridade numérica entre as implementações. Em teste informal, voz limpa e gutural foram reconhecidas nos modos esperados, e fala, que não está no conjunto de treinamento, foi classificada como distorcida. A latência de inferência em diferentes dispositivos ainda precisa ser medida.
+
+\section{Estudo exploratório de métodos de pontuação de pitch}\label{sec:expl}
+\subsection{Métodos avaliados}
+Foram investigados seis métodos para dar nota à componente de pitch. Os sem referência são uma grade cromática absoluta (A), uma avaliação binária de pertencimento à escala da tonalidade informada (B1) e uma variante contínua dessa avaliação (B2). Os demais usam a voz original separada por Demucs: alinhamento por DTW (D), comparação quadro a quadro com atraso global (D2) e uma variante que estima o atraso pelo envelope de energia (D2b). Todos aplicam a ponderação $\rho$ da Equação~\ref{eq:peso}.
+
+\subsection{Dados e avaliação humana}
+O estudo usou trechos de 30 segundos de três músicas: ``In the End'', ``I Really Want to Stay at Your House'' e ``Hugs''. Para cada música foram gravados dois covers, seis no total, feitos por dois cantores amadores. Três avaliadores deram notas de 0,5 a 5 para a afinação em relação ao trecho original, em ordem aleatória. A concordância média entre pares de avaliadores, medida por Spearman, foi 0,65.
+
+Cada cover também foi deslocado em $\pm50$, $\pm100$ e $\pm200$ cents para verificar a sensibilidade dos métodos. Com apenas seis covers, seria necessário $|\rho|\geq0{,}886$ para significância bilateral a 5\%. Os métodos D2 e D2b reagiram aos deslocamentos, mas não concordaram de forma consistente com as avaliações humanas. A correlação de Spearman entre a nota humana média e os métodos sem referência ficou baixa ou negativa; para D2 e D2b, foi de $-0{,}17$.
+
+O estudo ainda mostrou diferenças de atraso entre as gravações de covers, de até cerca de 0,7 s, e cobertura limitada de quadros de pitch confiável entre cover e referência (23\% a 55\%). Somados ao número reduzido de amostras, esses fatores limitam a interpretação. O experimento é inconclusivo: não valida a pontuação de pitch sem referência e não descarta que os métodos funcionem com outro desenho experimental.
+
+\section{Discussão}\label{sec:disc}
+Os resultados mostram que uma CNN compacta basta para distinguir voz limpa de voz distorcida em dados de estúdio de cantores não vistos. A robustez se mantém até 10 dB de ruído ou música de fundo e cai quando o fundo alcança o mesmo nível RMS da voz. Como a aplicação prevê o uso de fones, o vazamento da música pelo alto-falante tende a ser pequeno, mas gravações reais de karaokê ainda precisam ser avaliadas.
+
+A baseline de periodicidade do YIN já chega a 0,943 de acurácia balanceada em áudio limpo. A CNN acrescenta cerca de cinco pontos percentuais nesse cenário e ganha mais quando há música de fundo no mesmo nível da voz. Para a ponderação, a confiança do YIN se mostrou um indicador útil nos dados avaliados, mas a combinação aprendida entre a saída da CNN e essa confiança não foi testada e fica como trabalho futuro.
+
+O estudo de pitch não validou a nota automática contra os avaliadores humanos. A sensibilidade a deslocamentos controlados é necessária, e não suficiente, para mostrar que a pontuação representa a percepção de afinação. O número reduzido de covers, a quantidade de avaliadores, a cobertura parcial da referência separada e a possibilidade de os avaliadores pesarem outros aspectos além da afinação são ameaças à validade. A pontuação completa deve ser apresentada como proposta em desenvolvimento, não como resultado validado.
+
+Na arquitetura, a comunicação P2P reduz a carga de mídia no servidor, mas multiplica as conexões conforme a sala cresce. Para seis participantes, a proposta considera a topologia viável como primeira versão, e uma SFU pode ser avaliada se os testes apontarem limitações de rede. O estado compartilhado evita que uma sala dependa de uma única instância, mas exige operações atômicas para eleger host e atualizar a fila. Esses pontos ainda precisam ser implementados e testados em ambiente distribuído.
+
+\section{Conclusões e trabalhos futuros}\label{sec:conc}
+O TCC I delimitou o problema de pontuar canto sem faixa de referência em um ambiente multiplayer, especificou a arquitetura distribuída do Hear Me Out Karaoke e desenvolveu a etapa de inteligência artificial. O classificador binário alcançou acurácia balanceada próxima de 0,99 em cantores não vistos, resistiu a ruído e música de fundo até 10 dB e foi exportado para ONNX, com 239 KB e paridade numérica verificada para execução no navegador. A confiança do YIN se mostrou um indicador útil para ponderar o pitch em voz limpa e distorcida.
+
+O MVP apresentado tem uma sala com dois participantes, voz P2P e processamento de pitch. Isso não fecha a arquitetura completa: o suporte a seis participantes, a integração do ONNX à pontuação da sala, o catálogo de links externos, a sincronização de reprodução e a medição do atraso ficam para as etapas seguintes. O estudo exploratório com seis covers também não mostrou concordância entre os métodos de pitch e os avaliadores humanos, então a pontuação final ainda não está validada.
+
+Para o TCC II, as prioridades são: (i) integrar o modelo ONNX à pontuação em sala; (ii) implementar e testar o fluxo de salas, sinalização e voz P2P; (iii) implementar o play sincronizado e medir o atraso entre participantes contra a meta de 86 ms; (iv) integrar o sistema de links externos e um catálogo curado com BPM e tom; (v) calibrar os pesos de volume e ritmo; (vi) ampliar os testes de robustez com gravações reais e misturas de ruído e música; (vii) testar escalabilidade com réplicas do backend; e (viii) realizar testes com usuários, concluir a redação e preparar a banca.
+
+\section*{Agradecimentos}
+Os autores agradecem ao orientador Prof. Dr. Leonardo Anjoletto Ferreira e ao Centro Universitário FEI pelo acompanhamento e apoio ao desenvolvimento deste trabalho.
+
+\begin{thebibliography}{99}\small
+	\bibitem{frank} AKITAONRAILS. \textit{frank\_karaoke}. Repositório GitHub, 2026. Disponível em: \url{https://github.com/akitaonrails/frank_karaoke}.
+	\bibitem{breiman2001} L. Breiman, ``Random Forests,'' \textit{Machine Learning}, v. 45, n. 1, p. 5--32, 2001.
+	\bibitem{yin} A. de Cheveigné e H. Kawahara, ``YIN, a fundamental frequency estimator for speech and music,'' \textit{The Journal of the Acoustical Society of America}, v. 111, n. 4, p. 1917--1930, 2002. doi: 10.1121/1.1458024.
+	\bibitem{kalbag2022} V. Kalbag e A. Lerch, ``Scream Detection in Heavy Metal Music,'' em \textit{Sound and Music Computing Conference}, 2022.
+	\bibitem{kaur2023} P. Kaur et al., ``Talk Over: A Voice Chat Web Application based on WebRTC,'' \textit{International Journal of Computer Applications}, v. 185, n. 15, p. 54--58, 2023.
+	\bibitem{loshchilov2019} I. Loshchilov e F. Hutter, ``Decoupled Weight Decay Regularization,'' em \textit{International Conference on Learning Representations}, 2019.
+	\bibitem{mcfee2015} B. McFee et al., ``librosa: Audio and Music Signal Analysis in Python,'' em \textit{Proceedings of the 14th Python in Science Conference}, 2015.
+	\bibitem{nakano2006} T. Nakano, M. Goto e Y. Hiraga, ``An Automatic Singing Skill Evaluation Method for Unknown Melodies Using Pitch Interval Accuracy and Vibrato Features,'' em \textit{Proceedings of Interspeech}, 2006.
+	\bibitem{park2019} D. S. Park et al., ``SpecAugment: A Simple Data Augmentation Method for Automatic Speech Recognition,'' em \textit{Proceedings of Interspeech}, 2019.
+	\bibitem{paszke2019} A. Paszke et al., ``PyTorch: An Imperative Style, High-Performance Deep Learning Library,'' em \textit{Advances in Neural Information Processing Systems}, 2019.
+	\bibitem{pedregosa2011} F. Pedregosa et al., ``Scikit-learn: Machine Learning in Python,'' \textit{Journal of Machine Learning Research}, v. 12, p. 2825--2830, 2011.
+	\bibitem{richard2023} G. Richard et al., ``Audio Signal Processing in the 21st Century: The Important Outcomes of the Past 25 Years,'' \textit{IEEE Signal Processing Magazine}, 2023.
+	\bibitem{roadmap2024} ROADMAP.SH. \textit{API Security Best Practices}, 2024. Disponível em: \url{https://roadmap.sh/api-security-best-practices}.
+	\bibitem{rouard2023} S. Rouard, F. Massa e A. Défossez, ``Hybrid Transformers for Music Source Separation,'' em \textit{ICASSP}, 2023. arXiv:2211.08553.
+	\bibitem{emvd} M. Tailleur, J. Pinquier, L. Millot, C. Vogel e M. Lagrange, ``EMVD dataset: a dataset of extreme vocal distortion techniques used in heavy metal,'' em \textit{International Conference on Content-Based Multimedia Indexing}, 2024. arXiv:2406.17732.
+	\bibitem{tan2019} M. Tan e Q. V. Le, ``EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks,'' em \textit{International Conference on Machine Learning}, 2019.
+	\bibitem{tsai2012} W.-H. Tsai e H.-C. Lee, ``Automatic Evaluation of Karaoke Singing Based on Pitch, Volume, and Rhythm Features,'' \textit{IEEE Transactions on Audio, Speech, and Language Processing}, v. 20, n. 4, p. 1233--1243, 2012.
+	\bibitem{wang2012} J. Wang et al., ``Enabling multiparty karaoke over Internet based on low-level computers: practice and experiment,'' \textit{International Journal of Communication Systems}, 2012.
+\end{thebibliography}
+\end{document}

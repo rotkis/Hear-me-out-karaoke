@@ -1,0 +1,569 @@
+% =============================================================================
+%  Artigo do TCC I - Hear Me Out Karaoke (modelo oficial: tcc.cls, Anais INOVA FEI)
+%  Compilar com: pdflatex + biber (ex.: latexmk -pdf main.tex).
+%  Versão revisada para entrega do TCC I.
+% =============================================================================
+\documentclass{tcc}
+\renewcommand{\inovasemestre}{2º semestre/2026}
+\addbibresource{referencias.bib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit}
+\usepackage{pgfplots}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{url}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.16}
+\begin{document}
+\inovacapa{
+	\inovatitle{Hear Me Out Karaoke: plataforma web de karaokê multiplayer com pontuação automática sem faixa de referência}
+
+	\autores{Arthur Carvalho Rotkis$^1$, André Alves Toledo Silva$^1$, Luís Fernando Souza Gonçalves$^1$}
+
+	\filiacao{$^1$ Ciência da Computação, Centro Universitário FEI}
+
+	\email{rotkisarthur@gmail.com, andre050403@gmail.com, luisfsouzagoncalves@gmail.com}
+
+	\orientador{Orientador: Prof. Dr. Leonardo Anjoletto Ferreira}
+
+	\filiacao{Centro Universitário FEI}
+
+	\resumo{O Hear Me Out Karaoke é uma plataforma web multiplayer proposta para reunir participantes em salas compartilhadas e avaliar o canto sem depender de uma faixa vocal de referência. Durante o TCC I, especificamos a arquitetura e executamos um MVP de comunicação de voz P2P entre dois participantes. Na parte experimental, desenvolvemos um classificador de voz limpa e distorcida, treinado com o conjunto EMVD e avaliado por meio de partições separadas por cantor. Na tarefa binária, a CNN, com aproximadamente 60 mil parâmetros, obteve acurácia balanceada de 0,992$\pm$0,006, valor exploratório, pois a escolha do modelo usou esses mesmos \textit{folds}. Nos testes sintéticos de robustez, a acurácia balanceada superou 0,90 em diversas condições até 10 dB; nas condições mais severas, o desempenho caiu. O modelo ONNX, de 239 KB, foi executado em uma página de demonstração independente, com paridade numérica verificada. Essa demonstração ainda não está integrada à captura de áudio nem à pontuação da sala. Também investigamos métodos de pontuação de pitch. Os testes incluíram deslocamentos controlados e análises de alinhamento temporal e cobertura. Esses testes identificaram limitações nos métodos sem referência e não permitem validar a pontuação final de canto.}
+
+	\keyword{karaokê, voz distorcida, classificação de áudio, CNN, ONNX, WebRTC.}
+}
+
+%% ============================================================ INTRODUÇÃO
+\section{Introdução}
+A proposta do Hear Me Out Karaoke nasceu da possibilidade de levar ao karaokê a dinâmica das sessões multiplayer. A plataforma proposta funciona no navegador e prevê salas de até seis participantes, comunicação de voz em tempo real, músicas selecionadas por links externos e avaliação automática do canto sem faixa vocal de referência. O estágio alcançado no TCC I é mais restrito: foi executado um MVP com comunicação P2P entre dois participantes, enquanto a classificação ONNX foi demonstrada em uma página independente e ainda não participa da pontuação da sala.
+
+O desenvolvimento envolve três desafios principais. A pontuação sem faixa de referência precisa funcionar com músicas escolhidas livremente; sistemas clássicos, como o de Tsai e Lee \cite{tsai2012}, comparam a voz com a melodia original. Também é necessário tratar vozes distorcidas, comuns no \textit{heavy metal}, nas quais a periodicidade pode ser irregular e a estimativa da frequência fundamental perde confiabilidade \cite{kalbag2022}. Por fim, a aplicação precisa manter o estado das salas e sincronizar a música entre participantes conectados por redes diferentes.
+
+A distinção entre voz limpa e distorcida foi investigada por meio de classificadores supervisionados e de uma referência baseada na periodicidade estimada pelo YIN. Os resultados mostram que o indicador de periodicidade é informativo nas condições sem degradação e em parte dos cenários controlados, mas perde capacidade discriminativa em algumas condições de música de fundo no mesmo nível da voz. Os atributos espectrais utilizados pelo \textit{random forest} também apresentaram queda acentuada em determinadas degradações. A CNN apresentou desempenho mais estável em parte desses cenários, embora os resultados não autorizem afirmar generalização para gravações reais de karaokê. A confiança do YIN foi investigada como possível peso para reduzir a contribuição do pitch em quadros pouco periódicos; essa política é uma proposta baseada em evidência de periodicidade, e não uma medida direta de qualidade vocal ou de afinação.
+
+A investigação foi organizada em torno de duas questões: (i) em que medida um classificador distingue voz limpa de voz distorcida em dados separados por cantor e sob degradações controladas, e como a periodicidade estimada pode orientar a ponderação do pitch; e (ii) quais propriedades e limitações apresentam métodos exploratórios de pontuação de pitch, considerando sua resposta a deslocamentos controlados, alinhamento temporal e cobertura de quadros confiáveis. Nas condições testadas, os experimentos ajudam a responder parte dessas questões. Ainda assim, não são suficientes para validar uma pontuação final de canto.
+
+\textbf{Objetivo geral.} Projetar e desenvolver uma plataforma web de karaokê multiplayer baseada em links externos de fontes compatíveis, com modos de canto simultâneo e por turnos, priorizando um MVP com dois participantes; implementar e avaliar experimentalmente um score de canto sem faixa vocal de referência no TCC II. \textbf{Objetivos específicos:} (i) especificar a arquitetura do sistema e implementar um MVP de comunicação entre participantes; (ii) treinar e avaliar um classificador de voz limpa e distorcida; (iii) investigar o uso da confiança do estimador YIN como peso da componente de pitch; (iv) avaliar o classificador sob ruído, música de fundo e degradação simulada de microfone; (v) exportar o modelo para ONNX e verificar sua execução em navegador por meio de uma demonstração independente; e (vi) comparar exploratoriamente métodos de pontuação de pitch, sem tratar essa comparação como validação definitiva da nota de canto.
+
+\textbf{Contribuições e estágio de validação.} (i) especificação arquitetural da plataforma e execução de um MVP de comunicação P2P entre dois participantes; (ii) classificação experimental binária de voz limpa e distorcida, com avaliação por cantor e testes de robustez em degradações sintéticas; (iii) análise da confiança do YIN como indicador de periodicidade e proposta de ponderação do pitch; (iv) exportação do classificador para ONNX e verificação de paridade em uma página de demonstração independente; e (v) estudo exploratório de seis métodos de pontuação de pitch, cujos resultados técnicos evidenciam limitações de sensibilidade e robustez dos métodos sem referência. Não se considera validada, neste TCC I, a pontuação final que combina pitch, volume e ritmo.
+
+\textbf{Organização.} As seções seguintes estão organizadas assim: a Seção~\ref{sec:rel} apresenta os trabalhos relacionados; a Seção~\ref{sec:arq} descreve a arquitetura; a Seção~\ref{sec:met} detalha o método de IA; as Seções~\ref{sec:res} e \ref{sec:expl} apresentam os resultados; a Seção~\ref{sec:disc} discute os achados; e a Seção~\ref{sec:conc} reúne as conclusões e os trabalhos futuros.
+
+%% ============================================================ RELACIONADOS
+\section{Fundamentação e trabalhos relacionados}\label{sec:rel}
+\subsection{Pontuação automática de canto}
+Tsai e Lee \cite{tsai2012} avaliam o canto de karaokê por pitch, volume e ritmo, com estimativa de pitch por soma de subharmônicas, e reportam correlação de Pearson de 0,82 com notas humanas; o método, porém, compara a voz com uma faixa vocal de referência. Nakano \textit{et al.} \cite{nakano2006} propõem avaliar melodias desconhecidas, sem referência, pela precisão do intervalo de pitch e por vibrato. Hsieh \textit{et al.} \cite{hsieh2025} propõem uma avaliação baseada na tonalidade, guiada pelo acompanhamento musical. O artigo descreve dois componentes aprendidos: extração de pitch e classificação da tonalidade a partir da voz do usuário em conjunto com o acompanhamento. A tonalidade é estimada pelo classificador proposto, treinado com rótulos de referência obtidos do serviço Tunebat, e não informada pelo usuário. Os autores reportam correlações com avaliações humanas em seu próprio protocolo experimental. Essa abordagem dispensa a faixa vocal de referência, mas depende do acompanhamento musical e não apresenta avaliação específica de voz distorcida.
+
+O repositório Frank Karaoke \cite{frankkaraoke} é o trabalho mais próximo em aplicação: um aplicativo Android que pontua em tempo real o canto sobre vídeos do YouTube, com YIN \cite{yin2002}, filtro de 200 a 3500 Hz, calibração do nível de fundo e quatro modos de pontuação. É mono-usuário, avalia apenas pitch e descarta quadros de baixa confiança, o que eliminaria vozes distorcidas. O autor relata ter abandonado a subtração espectral da referência, porque equalização do alto-falante, reverberação da sala e atraso do Bluetooth tornam o sinal captado diferente do original, e é por isso que o sistema pede fones. A Tabela~\ref{tab:rel} resume as diferenças.
+
+\begin{table}[H]
+	\caption{Comparação com os trabalhos mais próximos.}
+	\label{tab:rel}
+	\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+	\begin{tabular}{|p{1.6cm}|p{1.1cm}|p{1.4cm}|p{1.4cm}|p{1.2cm}|}
+		\hline
+		\textbf{Trabalho}                        & \textbf{Usa faixa de referência} & \textbf{Componentes}         & \textbf{Multiplayer} & \textbf{Voz distorcida} \\ \hline
+		Tsai e Lee \cite{tsai2012}               & sim                              & pitch, volume, ritmo         & não                  & não                     \\ \hline
+		Nakano \textit{et al.} \cite{nakano2006} & não                              & intervalo, vibrato           & não                  & não                     \\ \hline
+		Hsieh \textit{et al.} \cite{hsieh2025}   & não                              & escala da tonalidade         & não                  & não                     \\ \hline
+		Frank Karaoke \cite{frankkaraoke}        & parcial (filtro)                 & pitch                        & não                  & não                     \\ \hline
+		Este trabalho                            & não                              & modo de voz, pitch ponderado & sim (projeto)        & sim                     \\ \hline
+	\end{tabular}
+\end{table}
+
+\subsection{Voz distorcida}
+O EMVD \cite{tailleur2024} reúne gravações de técnicas extremas do \textit{heavy metal} (\textit{Death Growl}, \textit{Black Shriek}, \textit{Hardcore Scream}, \textit{Grind Inhale}), com anotação de técnica e de qualidade da execução, e reporta como \textit{baseline} uma EfficientNet-B0 \cite{tan2019}. Kalbag e Lerch \cite{kalbag2022} detectam \textit{screams} em músicas completas, a partir de 281 minutos anotados. Nenhum deles trata a pontuação de canto; usamos o EMVD como fonte de dados para o classificador.
+
+A voz limpa e algumas técnicas de voz distorcida podem apresentar padrões distintos de periodicidade, mas essa distinção não deve ser reduzida a uma regra universal. O YIN e a CMNDF caracterizam a repetitividade do sinal em determinada janela; não medem diretamente afinação correta, qualidade vocal, técnica de canto, qualidade da gravação ou ausência de ruído. Uma voz limpa gravada com baixa relação sinal-ruído também pode apresentar periodicidade reduzida e, consequentemente, confiança menor. De modo inverso, a presença de periodicidade não garante que o cantor esteja afinado. Por isso, a confiança é tratada neste trabalho como um indicador acústico auxiliar, cuja utilização como peso de pitch ainda requer validação perceptiva.
+
+\subsection{Pitch e representações de áudio}
+A frequência fundamental (F0) é a taxa de repetição associada à componente periódica do sinal e está relacionada à altura percebida. Ela pode ser estimada no domínio do tempo por métodos baseados em diferenças e autocorrelação. O YIN \cite{yin2002} utiliza uma função de diferença normalizada cumulativa (CMNDF) para reduzir erros de oitava e de sub-harmônicos. O valor mínimo da CMNDF pode ser utilizado como indicador de periodicidade: valores menores sugerem maior regularidade no intervalo analisado e, portanto, maior confiabilidade da estimativa de F0. Essa medida não certifica, por si só, que a nota estimada esteja correta ou afinada. Para a classificação usamos o espectrograma na escala Mel (log-Mel), que agrupa as frequências em faixas perceptuais e dá à convolução uma entrada de duas dimensões, como uma imagem do som. A CNN é pequena, o que mantém baixo o custo de executá-la no navegador.
+
+Além do pitch, duas dimensões completam a avaliação, e cada uma tem uma dificuldade própria. O volume pode ser estimado por medidas de energia, como o valor eficaz (RMS), em janelas temporais, o que acompanha a presença e a intensidade relativa da voz; mas o RMS é sensível à distância do microfone, ao ganho de entrada e ao ruído ambiente, então sua interpretação exige calibração inicial e não deve ser confundida com potência vocal absoluta. O ritmo pode ser investigado por detecção de \textit{onsets}, os instantes de início de eventos acústicos, comparados com a grade temporal do BPM da música: a comparação avalia a regularidade temporal sem exigir transcrição completa das notas. Richard \textit{et al.} \cite{richard2023} revisam análise, modelagem e métodos orientados por dados em áudio.
+
+\subsection{Comunicação em tempo real e sincronização}
+O áudio de voz pode trafegar diretamente entre navegadores (WebRTC), com o servidor limitado à sinalização, ou passar por um servidor de mídia central (SFU). A primeira opção evita que o servidor receba e retransmita áudio; a segunda reduz o número de conexões por cliente e coloca um componente no caminho da mídia. Kaur \textit{et al.} \cite{kaur2023} descrevem uma arquitetura de sinalização WebRTC.
+
+Sincronizar a reprodução exige considerar que as mensagens chegam aos clientes em instantes distintos. Wang \textit{et al.} \cite{wang2012} descrevem um sistema de karaokê multiparte e reportam latência de ida e volta de até 86 ms em seu experimento, além do uso de sincronização por relógio para reduzir diferenças de reprodução. Esse valor é uma referência experimental daquele trabalho, não uma garantia universal de perceptibilidade nem uma medida automaticamente equivalente ao requisito deste projeto. No Hear Me Out Karaoke, a meta de 86 ms foi definida como a diferença entre os instantes efetivos de início da reprodução nos diferentes participantes. Ela não representa a latência de sinalização, o RTT da rede ou o atraso de transporte isoladamente. A meta ainda não foi medida no MVP. A estratégia arquitetural prevista é sincronizar os relógios e agendar a reprodução para um instante futuro comum, em vez de iniciar ao receber o comando.
+
+%% ============================================================ ARQUITETURA
+\section{Requisitos e arquitetura proposta}\label{sec:arq}
+Esta seção resume o documento de projeto (SDD, IEEE 1016) e distingue o que foi implementado, o que foi especificado e o que foi demonstrado sem integração ao produto. O MVP executado estabelece comunicação de voz P2P entre dois participantes. A captura de áudio por AudioWorklet e a inferência do classificador ONNX foram executadas somente em uma página de demonstração independente; não estão incorporadas ao fluxo da sala e não alimentam a pontuação multiplayer. O suporte a seis participantes, as réplicas do \textit{back-end}, o registro de links externos e a reprodução sincronizada permanecem como especificações ou atividades futuras. A diferença entre os instantes de início da reprodução, cuja meta é de 86 ms, ainda não foi medida.
+
+\subsection{Escopo}
+A visão completa prevê salas de até seis participantes, mas o MVP do TCC II priorizará dois participantes. O produto deverá oferecer dois formatos de partida: canto simultâneo e canto por turnos. Ambos são objetivos de implementação e teste do TCC II, não funcionalidades já entregues no TCC I. Governança avançada, migração automática de host, réplicas e escalabilidade ficam fora do caminho crítico do MVP e serão objetivos desejáveis, condicionados ao prazo. O usuário registrado poderá manter histórico de pontuação e criar salas; o convidado poderá entrar em salas existentes, sem criá-las. A decisão de produto é utilizar links externos fornecidos pelos participantes. O servidor manterá, quando necessário, apenas o registro do link e dos metadados associados à sessão, não um catálogo próprio de arquivos musicais. Entretanto, a disponibilidade de reprodução, extração de BPM, identificação de tonalidade e ajuste de tom depende das APIs, dos players incorporados, das permissões e dos termos de cada serviço; não se pressupõe que todas as fontes ofereçam as mesmas operações. Também não se pode assumir controle uniforme sobre busca, pausa, retomada, busca temporal ou transposição de tom. A sincronização dependerá dos controles efetivamente expostos por cada player. O MVP deverá definir fontes externas compatíveis e documentar limitações de reprodução, pausa, retomada, busca temporal, extração de áudio, BPM e tonalidade. Não está prevista a criação de um catálogo próprio de arquivos musicais. O MVP deverá oferecer modo simultâneo e modo por turnos. No modo simultâneo, a avaliação de múltiplas vozes é um desafio adicional e não será presumida como resolvida. Como a música vem de fonte externa, poderá ocorrer vazamento do acompanhamento no microfone; o uso de fones será recomendado e esse efeito deverá ser medido. Aplicativo móvel nativo e protocolos de rede de baixo nível não fazem parte do escopo. Não foi executado um plano formal de testes do MVP até a elaboração deste relatório; essa atividade permanece necessária para o TCC II.
+
+\subsection{Partes interessadas e requisitos}
+As partes interessadas são a banca (rigor e viabilidade), o usuário final (latência baixa e pontuação percebida como justa), os desenvolvedores (sistema testável e esforço compatível com o prazo) e a operação (escalar horizontalmente para os experimentos de latência). A Tabela~\ref{tab:req} resume os requisitos do sistema proposto; sua presença na tabela não significa que todos tenham sido implementados ou validados.
+
+\begin{table}[H]
+	\caption{Requisitos funcionais (RF) e não funcionais (RNF).}
+	\label{tab:req}
+	\centering\scriptsize
+	\begin{tabular}{|p{0.9cm}|p{6.2cm}|}
+		\hline
+		\textbf{ID} & \textbf{Requisito}                                                                                     \\ \hline
+		RF1         & criar e entrar em salas; MVP com 2 participantes, expansão até 6 condicionada ao prazo                 \\ \hline
+		RF2         & voz em tempo real entre os participantes da sala                                                       \\ \hline
+		RF3         & adicionar links externos e metadados disponíveis; BPM e ajuste de tom dependem do provedor             \\ \hline
+		RF4         & reprodução sincronizada em fontes compatíveis, conforme controles expostos pelo provedor               \\ \hline
+		RF5         & implementar no TCC II pontuação sem faixa de referência (pitch, volume e ritmo)                        \\ \hline
+		RF6         & acesso como usuário registrado ou convidado                                                            \\ \hline
+		RF7         & governança avançada: remoção pelo \textit{host} e migração automática (fora do caminho crítico do MVP) \\ \hline
+		RF8         & histórico de score persistido para usuários registrados                                                \\ \hline
+		RNF1        & baixa latência de voz e atraso de sincronização abaixo de 86 ms                                        \\ \hline
+		RNF2        & escalabilidade horizontal do \textit{backend} (desejável, condicionada à expansão)                     \\ \hline
+		RNF3        & segurança de API (HTTPS, JWT curto, CORS restrito, \textit{rate limiting})                             \\ \hline
+		RNF4        & custo da pontuação isolado da sinalização em tempo real                                                \\ \hline
+		RNF5        & acesso por navegador de computador, sem aplicativo nativo                                              \\ \hline
+	\end{tabular}
+\end{table}
+
+\subsection{Decomposição}
+A arquitetura proposta organiza o sistema em subsistemas de sala e presença, comunicação em tempo real, pontuação, autenticação e registro de links externos (Figura~\ref{fig:arq}). As regras de governança especificam que apenas o \textit{host} pode remover participantes e que a eleição de um novo \textit{host} deve ser determinística e restrita a usuários registrados. A comunicação utiliza WebRTC para mídia P2P e um canal de sinalização separado; a sincronização de relógio e o agendamento de reprodução ainda precisam ser implementados e medidos. O subsistema de pontuação está especificado como desacoplado da sinalização, mas a demonstração ONNX ainda não está integrada à sala. A proposta de segurança prevê JWT de curta duração, \textit{refresh token} em cookie \textit{httpOnly}, HTTPS, CORS restrito e limitação de requisições. Essas medidas reduzem riscos específicos, mas não eliminam vulnerabilidades: a implementação ainda precisa validar rotação e revogação de tokens, expiração, atributos \texttt{Secure} e \texttt{SameSite}, proteção contra CSRF, políticas contra XSS, autorização de cada operação e autenticação/autorização dos eventos WebSocket. O registro de links externos e o estado compartilhado são módulos arquiteturais previstos, não funcionalidades cuja operação completa tenha sido demonstrada.
+
+\begin{figure}[h!]
+	\centering
+	\resizebox{\columnwidth}{!}{%
+		\begin{tikzpicture}[font=\scriptsize\sffamily, node distance=3mm,
+			box/.style={draw=black!60, rounded corners=2pt, align=center, minimum width=2.3cm, minimum height=0.65cm, inner sep=2pt},
+			big/.style={draw=black!40, dashed, rounded corners=3pt, inner sep=4pt},
+			ar/.style={{Stealth[length=1.6mm]}-{Stealth[length=1.6mm]}}]
+			\node[box] (ui) {Interface (Next.js)};
+			\node[box, right=of ui] (rtc) {WebRTC (voz)};
+			\node[box, below=of ui] (ia) {Demonstração independente\\(AudioWorklet + ONNX)};
+			\node[box, below=of rtc] (peer) {Voz P2P\\entre clientes};
+			\node[big, fit=(ui)(rtc)(ia)(peer), label={[font=\scriptsize\bfseries\sffamily]above:Navegador}] (cli) {};
+			\node[box, right=14mm of rtc] (sala) {Sala e presença};
+			\node[box, below=of sala] (com) {Comunicação\\(sinalização e relógio)};
+			\node[box, below=of com] (aut) {Autenticação e segurança};
+			\node[box, right=of sala] (cat) {Registro de links externos};
+			\node[box, below=of cat] (est) {Estado compartilhado};
+			\node[big, fit=(sala)(com)(aut)(cat)(est), label={[font=\scriptsize\bfseries\sffamily]above:Servidor (Go)}] (srv) {};
+			\draw[ar] (cli.east |- com) -- node[above, font=\tiny]{HTTPS / WebSocket} (srv.west |- com);
+		\end{tikzpicture}}
+	\caption{Arquitetura proposta e demonstração independente do classificador. A captura e a inferência ONNX não estão integradas ao fluxo da sala multiplayer.}
+	\label{fig:arq}
+\end{figure}
+
+\subsection{Interfaces e dados}
+A Tabela~\ref{tab:interf} lista as interfaces. A especificação prevê autenticação no estabelecimento do WebSocket e reutilização do canal para eventos de sala. A autenticação inicial não substitui a autorização por evento: cada operação deve verificar a identidade, a participação na sala, o papel de \textit{host} quando aplicável e o estado atual do recurso. A renovação de credenciais em conexões persistentes e o comportamento diante da expiração do token também precisam ser definidos e testados. As entidades do domínio são usuário, sala, participante, música e score; apenas usuário registrado e score de usuário registrado têm persistência de longo prazo, e o restante vive em armazenamento com expiração automática.
+
+\begin{table}[H]
+	\caption{Interfaces previstas para o sistema.}
+	\label{tab:interf}
+	\centering\scriptsize
+	\begin{tabular}{|p{2.2cm}|p{4.9cm}|}
+		\hline
+		\textbf{Interface}        & \textbf{Natureza}                                                                           \\ \hline
+		API de autenticação       & requisição e resposta via HTTPS; emite \textit{access token} (JWT) e \textit{refresh token} \\ \hline
+		API de salas              & requisição e resposta, autenticada por JWT (criar, entrar, consultar estado)                \\ \hline
+		Canal de sinalização      & conexão persistente bidirecional (SDP, ICE, relógio, eventos de sala e de score)            \\ \hline
+		Canal de mídia            & conexão P2P direta entre clientes; não passa pelo servidor                                  \\ \hline
+		Amostras de áudio e score & envio assíncrono de trechos curtos e entrega do resultado pelo canal de eventos             \\ \hline
+	\end{tabular}
+\end{table}
+
+\subsection{Fluxos e cenários de uso}
+Os fluxos abaixo descrevem o comportamento pretendido. No estágio atual, foi executada a comunicação de voz P2P entre dois participantes. A captura e a inferência ONNX existem apenas em uma demonstração independente, sem publicação de nota na sala. Reprodução sincronizada, registro de links externos e governança completa permanecem como especificação.
+\begin{itemize}
+	\item \textbf{Autenticação e entrada:} o cliente entra como registrado (credenciais ou OAuth) ou como convidado (apelido); o \textit{access token} é curto e renovado pelo \textit{refresh token}. O autenticado solicita entrada (limite de 6), o subsistema de sala notifica os demais e os pares trocam SDP e ICE pela sinalização, após o que a conexão P2P de áudio é estabelecida.
+	\item \textbf{Reprodução sincronizada:} antes do \textit{play}, cada cliente sincroniza o relógio por trocas de \textit{timestamp}; um instante futuro comum é calculado e enviado a todos, e cada cliente agenda a reprodução para esse instante, em vez de tocar ao receber o comando, o que introduziria atraso variável \cite{wang2012}.
+	\item \textbf{Links externos e fila:} qualquer participante envia um link; o sistema verifica se a fonte é compatível e registra apenas o endereço e os metadados disponíveis, e a música entra na fila da sala.
+	\item \textbf{Pontuação:} a proposta prevê análise do áudio do microfone e publicação do resultado pelo canal de eventos, com persistência conforme o tipo de usuário. Esse fluxo ainda não foi integrado nem validado na sala multiplayer.
+	\item \textbf{Governança:} se o \textit{host} sair, outro registrado é promovido de forma determinística e a atualização é atômica; sem registrado elegível, a sala é encerrada. A remoção de participante valida que o requisitante é o \textit{host} corrente no estado da sala (o token, sozinho, não basta).
+\end{itemize}
+
+\subsection{Decisões de projeto e qualidade}
+A Tabela~\ref{tab:dec} resume as decisões principais e suas justificativas.
+
+\begin{table}[H]
+	\caption{Principais decisões de projeto.}
+	\label{tab:dec}
+	\centering\scriptsize
+	\begin{tabular}{|p{2.0cm}|p{5.1cm}|}
+		\hline
+		\textbf{Decisão}                                & \textbf{Justificativa}                                                                                      \\ \hline
+		Voz P2P, servidor só sinaliza                   & evita gargalo de banda e CPU no servidor, em vez de um SFU                                                  \\ \hline
+		Malha completa, 6 por sala                      & 15 conexões no total (5 por cliente), viável sem servidor de mídia; não escala para salas maiores           \\ \hline
+		Sincronização de relógio                        & estratégia proposta para reduzir a diferença entre os inícios de reprodução; meta de 86 ms ainda não medida \\ \hline
+		Pontuação sem referência                        & exigência do catálogo aberto por links                                                                      \\ \hline
+		Estado com expiração (não SQL)                  & salas têm ciclo de vida curto; evita acúmulo de salas abandonadas                                           \\ \hline
+		Backend sem estado local                        & qualquer instância atende qualquer requisição; permite escalar                                              \\ \hline
+		JWT curto e \textit{refresh} em \textit{cookie} & separação entre autenticação e renovação; requer controles adicionais contra XSS, CSRF e abuso de sessão    \\ \hline
+		Migração automática de \textit{host}            & uma queda do \textit{host} não encerra a sessão de todos                                                    \\ \hline
+	\end{tabular}
+\end{table}
+
+A arquitetura propõe manter o estado de sessão em armazenamento compartilhado para permitir que diferentes instâncias atendam requisições e publiquem eventos. Essa decisão exige mecanismos de concorrência e operações atômicas para eleição de \textit{host}, remoção de participantes e atualização da fila. Na topologia P2P em malha completa, uma sala com seis participantes contém 15 conexões bidirecionais entre pares; cada cliente mantém até cinco conexões de saída e precisa enviar seu fluxo aos outros cinco participantes. A carga de upload cresce com o número de pares, e a qualidade percebida depende das condições de rede de cada participante. Uma SFU reduziria a quantidade de envios por cliente, concentrando o recebimento e a redistribuição dos fluxos em um servidor de mídia, mas adicionaria custo operacional e um componente central no caminho da mídia. A escolha por P2P é uma justificativa de projeto para o limite pretendido de seis participantes, não uma validação de desempenho ou escalabilidade. A diferença de até 86 ms entre inícios de reprodução é um requisito do projeto, ainda não medido; ela deve ser calculada a partir dos instantes efetivos de início em cada cliente, após considerar a sincronização dos relógios. Não equivale à latência de sinalização nem ao RTT. Também não foram executados testes de segurança que comprovem a eficácia das medidas previstas.
+
+\subsection{Consistência do estado e plano de validação}\label{sec:valid}
+Eventos de sala precisam ser observados por todos os participantes, mesmo quando suas requisições são atendidas por instâncias distintas do \textit{backend}: a instância que registra a entrada publica o evento e as demais o encaminham aos clientes conectados a elas. Algumas operações exigem consistência mais forte que a notificação, porque a eleição do novo \textit{host} não pode ser decidida independentemente por cada réplica, sob pena de duas instâncias escolherem candidatos diferentes diante do mesmo evento de desconexão. A seleção deve ser atômica sobre o estado compartilhado, e o mesmo vale para remoção de participantes e atualização da fila, em que autorização e alteração devem considerar a versão corrente do estado da sala.
+
+O MVP executado contempla a comunicação de voz P2P entre dois clientes. A captura por AudioWorklet e a inferência ONNX foram demonstradas em uma página separada, ainda sem integração com a sala ou com a pontuação multiplayer. Também não foram realizados testes formais unitários, de integração, desempenho, rede ou usabilidade. No TCC II, serão avaliados os algoritmos de IA e a paridade numérica, os componentes individuais, a integração entre captura, inferência, sala e persistência, o desempenho no navegador, a comunicação com até seis participantes e a usabilidade com usuários. Os experimentos de comunicação deverão verificar a diferença entre os instantes efetivos de início da reprodução e a qualidade da voz, registrando o instante planejado, o observado, o desvio entre participantes, a latência de sinalização e o número de conexões, além da taxa de falha de estabelecimento WebRTC, da frequência de reconexões e do consumo de \textit{upload} por cliente. A análise incluirá mediana, percentis e dispersão, pois a média isolada pode ocultar participantes com atrasos muito superiores aos demais. Os experimentos de comunicação e de atraso não foram executados neste trabalho: o valor de 86 ms que orienta o RNF1 é meta derivada de \cite{wang2012}, e não medição própria.
+
+%% ============================================================ MÉTODO
+\section{Método de IA}\label{sec:met}
+\subsection{Por que aprendizado de máquina}
+No subsistema experimental de IA, cada janela de áudio é classificada como voz limpa ou distorcida. Essa classificação foi incluída como apoio à avaliação do canto e atende a três necessidades do projeto. A classificação, isoladamente, não produz uma nota de canto.
+
+A distinção entre voz limpa e distorcida é difícil de definir por uma única regra. Técnicas como gutural, \textit{scream} e \textit{shriek} variam em registro, rugosidade e quantidade de ruído. Além disso, a mesma técnica soa diferente conforme o cantor e o microfone. O fundo musical também altera as medidas espectrais. Nos testes, a acurácia balanceada do limiar baseado na confiança do YIN caiu de 0,943 em áudio limpo para 0,50 a 0,53 com música no mesmo nível da voz; a CNN manteve resultados entre 0,83 e 0,87 nessa condição.
+
+Outro fator considerado foi a possibilidade de executar o classificador diretamente no navegador, sem transmitir o áudio bruto para um serviço externo de inferência. A CNN, com aproximadamente 60 mil parâmetros, foi exportada para ONNX e executada em WebAssembly em uma página independente. A integração com a sala multiplayer ainda não foi realizada. Assim, a redução de tráfego e o isolamento do custo de inferência são benefícios esperados da arquitetura, ainda sem medição na aplicação integrada.
+
+Por fim, é importante delimitar o papel do classificador dentro do sistema. Sua saída é a probabilidade de voz distorcida e o respectivo rótulo de modo vocal. A ponderação do pitch é calculada separadamente, a partir da confiança do YIN/CMNDF. A integração desses componentes à nota de canto ainda precisa ser implementada e avaliada. Embora a CNN mantenha parte da capacidade de classificação em condições nas quais a baseline de periodicidade perde desempenho, esse resultado não permite inferir a qualidade ou a afinação do canto a partir do classificador.
+
+\subsection{Dados e pré-processamento}
+Usamos o EMVD \cite{tailleur2024}. Removemos os arquivos com avaliação de execução zero (186 dos 946 arquivos das quatro técnicas) e a técnica \textit{Grind Inhale}, o que deixa 760 clipes de 27 cantores, cerca de 95 minutos (Tabela~\ref{tab:dados}). Para o problema binário, a classe distorcida reúne as três técnicas. O áudio é reamostrado a 16 kHz, normalizado pelo pico, dividido em janelas de 1 s com passo de 0,5 s e, em cada janela, normalizado por nível RMS (janelas quase silenciosas são descartadas) e convertido em log-Mel de 64 faixas por 100 quadros (STFT de 512 pontos, passo de 10 ms), com \texttt{librosa} \cite{mcfee2015}. Resultam 10.152 janelas: 4.258 limpas e 5.894 distorcidas.
+
+\begin{table}[H]
+	\caption{Dados utilizados do EMVD (após filtragem).}
+	\label{tab:dados}
+	\centering\footnotesize
+	\begin{tabular}{|l|c|c|c|}
+		\hline
+		\textbf{Classe}          & \textbf{Arquivos} & \textbf{Cantores} & \textbf{Minutos} \\ \hline
+		Voz limpa                & 303               & 25                & 39,5             \\ \hline
+		\textit{Death Growl}     & 182               & 21                & 22,1             \\ \hline
+		\textit{Hardcore Scream} & 163               & 15                & 19,3             \\ \hline
+		\textit{Black Shriek}    & 112               & 19                & 13,8             \\ \hline
+	\end{tabular}
+\end{table}
+
+A cobertura dos cantores é desigual: dois cantores não têm voz limpa e 12 não têm \textit{Hardcore Scream}. A validação cruzada usa 5 \textit{folds} \textbf{separados por cantor} (estratificados por classe, semente 42), com verificação de que nenhum cantor aparece em treino e teste. Como comparação, repetimos a divisão do trabalho original, aleatória por arquivo, na qual os mesmos cantores aparecem nos dois lados.
+
+\subsection{Modelos e treino}
+O \textit{baseline} é composto por regressão logística e \textit{random forest} \cite{breiman2001} de 300 árvores (\texttt{scikit-learn} \cite{pedregosa2011}), com pesos de classe, sobre 189 \textit{features} calculadas do log-Mel: espectro médio e desvio por faixa (128), média e desvio de 20 MFCC (40), variação temporal dos MFCC (20) e fluxo espectral (1). A CNN (PyTorch \cite{paszke2019}) tem quatro blocos de convolução $3\times3$, normalização, ReLU e \textit{pooling} (16, 32, 64 e 64 filtros), \textit{pooling} global, \textit{dropout} de 0,3 e camada final, com 60.530 parâmetros. O treino usa até 30 épocas com parada antecipada (paciência 6), \textit{batch} de 128, taxa de aprendizado 0,001 reduzida pela metade em \textit{plateau}, AdamW \cite{loshchilov2019} com decaimento $10^{-4}$ e entropia cruzada com pesos de classe. A \textit{augmentation} aplica ganho aleatório de $\pm$10 dB, ruído gaussiano leve e uma máscara de frequência e outra de tempo \cite{park2019}. Em cada \textit{fold}, 15\% dos cantores de treino formam a validação para a parada antecipada. O treino usou uma GPU NVIDIA RTX 3050 de 8 GB, com processador Ryzen 5 5500 e 32 GB de RAM; cada \textit{fold} levou de 10 a 37 s.
+
+Incluímos uma \textit{baseline} baseada em periodicidade, sem rede neural nem atributos espectrais. Para cada janela de 1 s, calcula-se a fração de quadros cuja confiança do YIN (Seção~\ref{sec:conf}) é inferior a 0,20; a janela é classificada como voz limpa quando essa fração supera um limiar. Conforme o procedimento executado, esse limiar foi escolhido em cada \textit{fold} usando as janelas de treinamento sem degradação sintética e pertencentes às duas classes (voz limpa e voz distorcida), maximizando a acurácia balanceada. Portanto, a expressão ``sem degradação'' refere-se à ausência de ruído ou transformações artificiais, e não à seleção exclusiva de exemplos da classe de voz limpa. Não foi utilizado conjunto de validação independente para essa escolha. O limiar foi recalculado em cada \textit{fold} e permaneceu fixo na avaliação das janelas de teste e nas respectivas degradações. Também foi testada a mediana da confiança como representação alternativa; a escolha entre as duas representações deve ser interpretada como exploratória, pois não houve validação independente.
+
+
+\begin{figure}[h!]
+	\centering
+	\resizebox{\columnwidth}{!}{%
+		\begin{tikzpicture}[font=\scriptsize\sffamily, node distance=3.5mm,
+			box/.style={draw=black!60, rounded corners=2pt, align=center, minimum width=2.9cm, minimum height=0.62cm, inner sep=2pt},
+			ar/.style={-{Stealth[length=1.8mm]}}]
+			\node[box] (mic) {Microfone (janela de 1 s)};
+			\node[box, below left=5mm and -2mm of mic] (a1) {Log-Mel $64\times100$};
+			\node[box, below=of a1] (a2) {CNN (ONNX no navegador)};
+			\node[box, below=of a2] (a3) {Modo: limpa ou distorcida\\(rótulo na interface)};
+			\node[box, below right=5mm and -2mm of mic] (b1) {YIN com interpolação};
+			\node[box, below=of b1] (b2) {Confiança (CMNDF)};
+			\node[box, below=of b2] (b3) {Peso do pitch};
+			\node[box, below=5mm of $(a3)!0.5!(b3)$, minimum width=5.4cm] (sc) {Composição proposta: pitch ponderado + volume + ritmo\\(ainda não validada)};
+			\draw[ar] (mic) -- (a1); \draw[ar] (mic) -- (b1);
+			\draw[ar] (a1) -- (a2); \draw[ar] (a2) -- (a3);
+			\draw[ar] (b1) -- (b2); \draw[ar] (b2) -- (b3);
+			\draw[ar] (b3) -- (sc.north -| b3);
+		\end{tikzpicture}}
+	\caption{Fluxo conceitual da classificação e da política de peso. A composição do score é proposta e ainda não foi integrada nem validada.}
+	\label{fig:pipeline}
+\end{figure}
+
+\subsection{Confiança do pitch e política de peso}\label{sec:conf}
+O pitch é estimado por YIN \cite{yin2002}, com interpolação parabólica (janela de 64 ms, passo de 10 ms; em tons sintéticos o erro mediano ficou abaixo de 3,1 cents até 880 Hz, contra até cerca de 19 cents sem interpolação). A função de diferença e sua normalização cumulativa (CMNDF) são
+\begin{equation}
+	d'(\tau)=\frac{d(\tau)}{\frac{1}{\tau}\sum_{j=1}^{\tau}d(j)},\quad d(\tau)=\sum_{j}\left(x_j-x_{j+\tau}\right)^2,
+\end{equation}
+e a confiança de um quadro é o mínimo de $d'(\tau)$ na faixa de 65 a 1000 Hz (valor baixo indica sinal periódico). O peso do pitch no score é
+\begin{equation}
+	\rho(c)=\min\!\left(1,\max\!\left(0,\frac{0{,}20-c}{0{,}10}\right)\right),
+\end{equation}
+em que $c$ é o valor de periodicidade do quadro: peso 1 até $c=0{,}10$, decaindo linearmente a 0 em $c=0{,}20$. Essa função é uma política heurística proposta, não um parâmetro calibrado por testes independentes. Um valor alto de $c$ pode ocorrer tanto em uma técnica vocal distorcida quanto em uma gravação limpa contaminada por ruído, reverberação ou baixa relação sinal-ruído; por isso, a redução do peso pode descartar quadros úteis. Da mesma forma, um valor baixo não garante afinação correta. A composição do score será implementada no TCC II como combinação de três componentes normalizados de 0 a 100: pitch ($P$), volume ($V$) e ritmo ($R$). Como baseline experimental inicial, será testada a expressão $S=(P+V+R)/3$, equivalente a pesos iguais. Essa configuração não é calibrada nem validada; deverá ser comparada com outras ponderações por meio de testes controlados e métricas técnicas previamente definidas. O critério de pitch sem faixa vocal de referência ainda exige definição operacional: a hipótese é verificar compatibilidade das notas estimadas com a tonalidade/escala inferida do acompanhamento, quando essa informação estiver disponível e for confiável. Volume e ritmo também terão limites operacionais definidos e avaliados no TCC II. Neste trabalho, apenas o classificador e os indicadores de periodicidade/pitch foram investigados experimentalmente. Os componentes de volume e ritmo e os pesos da composição final não foram calibrados nem validados.
+
+\subsection{Robustez}\label{sec:rob}
+Cada modelo, treinado em seu \textit{fold}, foi avaliado nas janelas de teste (1.817 a 2.310 por \textit{fold}) depois de degradadas: (i) ruído rosa com relação sinal-ruído (SNR) de 20, 10 e 0 dB; (ii) instrumental de três músicas (metal, rock e música calma), obtido removendo a voz com o Demucs \cite{demucs2023}, nos mesmos SNR, em que 0 dB equivale ao mesmo nível RMS da voz; e (iii) microfone ruim, com filtro passa-banda de 200 a 4000 Hz e saturação suave. Essas degradações simulam condições controladas. Portanto, não substituem gravações reais de usuários em ambientes domésticos. A remoção de voz pelo Demucs, a mistura em SNR definido e a filtragem/saturação simulada permitem isolar fatores, mas não reproduzem integralmente microfones, codecs, reverberação, vazamento do acompanhamento, posicionamento do dispositivo ou comportamento dos usuários. Após a degradação, cada janela é renormalizada, conforme o procedimento experimental adotado. As métricas são a acurácia balanceada e o \textit{recall} de cada classe.
+
+\subsection{Métricas e análise}
+A acurácia balanceada é a média das taxas de acerto por classe (\textit{recall}), o que evita que a classe maior domine a métrica:
+\begin{equation}
+	\mathrm{BA}=\frac{1}{K}\sum_{k=1}^{K}\frac{\mathrm{VP}_k}{\mathrm{VP}_k+\mathrm{FN}_k},
+\end{equation}
+com $K$ classes. Reportamos a média e o desvio padrão amostral entre os 5 \textit{folds}; as métricas são calculadas por janela de 1 s. Para os métodos de pitch, analisamos a resposta a deslocamentos artificiais conhecidos, a estabilidade do alinhamento temporal e a proporção de quadros que puderam ser comparados com confiabilidade.
+
+\subsection{Critérios de avaliação em linguagem simples}
+A Tabela~\ref{tab:criterios} apresenta cada critério em linguagem direta, explicando o que ele mede e sua função na avaliação, inclusive para leitores sem formação em áudio ou aprendizado de máquina. A unidade de decisão é a janela de 1 s de áudio, e a nota do canto é recalculada a cada 0,5 s.
+
+\begin{table*}[t]
+	\caption{Critérios de avaliação: o que cada um mede e por que foi escolhido.}
+	\label{tab:criterios}
+	\centering\small
+	\begin{tabular}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{5.0cm}|>{\raggedright\arraybackslash}p{6.2cm}|}
+		\hline
+		\textbf{Critério}          & \textbf{O que mede}                                                      & \textbf{Por que importa}                                                                                                                                        \\ \hline
+		Acurácia balanceada        & média do acerto por classe, com o mesmo peso para voz limpa e distorcida & impede que a classe maior domine a nota: responder sempre ``distorcida'' daria 58\% de acerto bruto e 50\% de acurácia balanceada, que é o acerto de quem chuta \\ \hline
+		Divisão por cantor         & nenhum cantor aparece no treino e no teste do mesmo \textit{fold}        & mede generalização para uma voz nova, e não o reconhecimento da mesma pessoa                                                                                    \\ \hline
+		Relação sinal-ruído (dB)   & o quanto o ruído está abaixo da voz                                      & 20 dB: ruído com 1\% da energia da voz; 10 dB: 10\%; 0 dB: a mesma energia. Troca ``ruído leve'' ou ``forte'' por uma escala comparável entre experimentos      \\ \hline
+		Confiança do pitch (CMNDF) & o quão periódico é cada quadro de 10 ms                                  & quanto menor o valor, mais periódico o sinal; 0,20 é o corte a partir do qual o pitch deixa de pesar na nota (Seção~\ref{sec:conf})                             \\ \hline
+		Janela e passo             & 1 s de áudio por decisão, avançando 0,5 s                                & define de quanto em quanto tempo o modo pode mudar; janelas menores teriam pouco conteúdo para classificar                                                      \\ \hline
+	\end{tabular}
+\end{table*}
+
+\subsection{Execução no navegador}
+O modelo foi exportado para ONNX (\textit{opset} 17), com normalização e \textit{softmax} embutidos, e executado com onnxruntime-web (WASM) em uma página de demonstração independente. Nessa demonstração, o log-Mel é recalculado em JavaScript (STFT própria, filtros Mel exportados da implementação de treino e o mesmo preenchimento de bordas) e comparado ao código de treinamento. A captura de áudio utiliza AudioWorklet a 16 kHz, com cancelamento de eco, supressão de ruído e controle automático de ganho desativados, e uma decisão é produzida a cada 0,5 s. Esse fluxo não faz parte da aplicação da sala multiplayer e não envia resultados ao score da sala. Janelas com nível RMS abaixo de um limiar ajustável (0,01 por padrão) são tratadas como silêncio e não são classificadas. A probabilidade de voz distorcida $p_t$ é suavizada por média móvel exponencial, $\bar p_t=0{,}6\,\bar p_{t-1}+0{,}4\,p_t$, e o rótulo passa a distorcida acima de 0,6 e a limpa abaixo de 0,4 (histerese), para que o modo não oscile.
+
+\subsection{Reprodutibilidade}
+Todo o fluxo é feito por \textit{scripts} numerados (obtenção e exploração do EMVD, pré-processamento, divisão em \textit{folds}, \textit{baseline}, CNN, exportação para ONNX, pitch confiável, robustez, comparação de métodos de pitch e \textit{baseline} de limiar CMNDF), com semente fixa (42) e as mesmas divisões de \textit{folds} em todos os experimentos. O código e os dados derivados estão disponíveis em repositório público: \url{https://github.com/rotkis/Hear-me-out-karaoke}.
+
+%% ============================================================ RESULTADOS
+\section{Resultados do classificador}\label{sec:res}
+\subsection{Desempenho}
+A Tabela~\ref{tab:desempenho} mostra a acurácia balanceada por janela em cantores não vistos. No binário, os modelos são próximos, com a CNN sem \textit{augmentation} em 0,992$\pm$0,006; nas quatro classes, a CNN (0,834) fica cerca de dois pontos acima do \textit{random forest} (0,814), diferença menor que o desvio entre \textit{folds} (0,04), então não afirmamos superioridade. A \textit{baseline} de limiar da confiança do YIN, com um único parâmetro, atinge 0,943$\pm$0,014 no binário, cerca de cinco pontos abaixo da CNN, diferença maior que o desvio entre \textit{folds} de ambos (0,006 e 0,014); como a \textit{baseline} não tem rótulos de técnica, não é avaliada nas quatro classes. Como o limiar usa o mesmo estimador que define o peso do pitch, essa comparação mede o ganho da CNN sobre o indicador que a política já utiliza, e não uma separação independente.
+
+\begin{table}[H]
+	\caption{Acurácia balanceada por janela (média $\pm$ desvio entre 5 \textit{folds}, divisão por cantor).}
+	\label{tab:desempenho}
+	\centering\footnotesize
+	\begin{tabular}{|l|c|c|}
+		\hline
+		\textbf{Modelo}               & \textbf{Binário} & \textbf{4 classes} \\ \hline
+		Limiar da CMNDF               & 0,943$\pm$0,014  & não se aplica      \\ \hline
+		Regressão logística           & 0,959$\pm$0,019  & 0,769$\pm$0,028    \\ \hline
+		\textit{Random forest}        & 0,976$\pm$0,013  & 0,814$\pm$0,044    \\ \hline
+		CNN com \textit{augmentation} & 0,987$\pm$0,013  & 0,834$\pm$0,045    \\ \hline
+		CNN sem \textit{augmentation} & 0,992$\pm$0,006  & não avaliado       \\ \hline
+	\end{tabular}
+\end{table}
+
+\subsection{Divisão por cantor e divisão aleatória}
+Com a divisão aleatória por arquivo, trechos de um mesmo cantor podem aparecer simultaneamente nos conjuntos de treino e teste. Esse compartilhamento permite que características individuais do cantor sejam parcialmente aprendidas durante o treinamento, tornando a avaliação menos representativa de cantores inéditos. Nessa divisão, os modelos simples também apresentam resultados maiores: a regressão logística sobe de 0,959 para 0,976 no binário e de 0,769 para 0,832 nas quatro classes, e o \textit{random forest} de 0,976 para 0,981 e de 0,814 para 0,847.
+O efeito é pequeno no binário, dentro do desvio do \textit{random forest}, e maior nos modelos simples e nas quatro classes, o que indica vazamento de cantor; por isso a divisão por cantor é o número principal.
+
+\subsection{Matriz de confusão}
+A Tabela~\ref{tab:confusao} mostra que a separação entre voz limpa e distorcida é quase completa: somando as três colunas distorcidas, o modelo acerta que é distorcida em 96,6\%, 97,6\% e 98,5\% dos casos de \textit{Death Growl}, \textit{Hardcore} e \textit{Black Shriek}. Os erros das quatro classes concentram-se entre as técnicas distorcidas, principalmente \textit{Death Growl} previsto como \textit{Black Shriek} (18,8\%), e a precisão do \textit{Black Shriek} é a mais baixa (73,4\%, contra 79,6\% do \textit{Death Growl} e 86,6\% do \textit{Hardcore}). Isso justifica usar o classificador binário no sistema, em vez de pontuar a técnica específica. Não investigamos a causa dessas confusões; as técnicas podem se misturar entre cantores, e os rótulos de qualidade do conjunto de dados vêm de um único anotador.
+
+
+\begin{table}[H]
+	\caption{Matriz de confusão da CNN (\% da linha; 5 \textit{folds} somados).}
+	\label{tab:confusao}
+	\centering\footnotesize
+	\begin{tabular}{|l|c|c|c|c|}
+		\hline
+		\textbf{Real $\backslash$ Previsto} & \textbf{Limpa} & \textbf{DG} & \textbf{HS} & \textbf{BS} \\ \hline
+		Limpa                               & 98,9           & 0,4         & 0,0         & 0,6         \\ \hline
+		\textit{Death Growl} (DG)           & 3,4            & 71,2        & 6,6         & 18,8        \\ \hline
+		\textit{Hardcore Scream} (HS)       & 2,3            & 10,1        & 75,9        & 11,6        \\ \hline
+		\textit{Black Shriek} (BS)          & 1,4            & 7,7         & 5,1         & 85,7        \\ \hline
+	\end{tabular}
+\end{table}
+
+\subsection{Pitch confiável por técnica}
+A Tabela~\ref{tab:pitch} mostra a fração de quadros com voz em que o pitch é confiável, considerando os primeiros 20 s de cada arquivo. A voz limpa tem pitch confiável em quase todo o tempo (mediana de 0,99 com limiar 0,20), enquanto as técnicas distorcidas ficam entre 0,02 e 0,09, o que sustenta a política de peso por confiança. O pYIN, tomado como medida adicional, marca como vozeada uma fração maior dos quadros distorcidos (de 0,27 no \textit{Black Shriek} a 0,57 no \textit{Hardcore Scream}, com 0,31 no \textit{Death Growl}) do que o YIN considera periódicos; sem um f0 de referência, o experimento mede periodicidade, não a correção do f0.
+
+\begin{table}[H]
+	\caption{Mediana da fração de quadros com pitch confiável (CMNDF abaixo do limiar, e pYIN), 760 arquivos.}
+	\label{tab:pitch}
+	\centering\footnotesize
+	\begin{tabular}{|l|c|c|c|c|}
+		\hline
+		\textbf{Técnica}         & \textbf{$<$ 0,10} & \textbf{$<$ 0,20} & \textbf{$<$ 0,30} & \textbf{pYIN} \\ \hline
+		Voz limpa                & 0,98              & 0,99              & 0,99              & 1,00          \\ \hline
+		\textit{Death Growl}     & 0,00              & 0,04              & 0,12              & 0,31          \\ \hline
+		\textit{Hardcore Scream} & 0,02              & 0,09              & 0,27              & 0,57          \\ \hline
+		\textit{Black Shriek}    & 0,00              & 0,02              & 0,07              & 0,27          \\ \hline
+	\end{tabular}
+\end{table}
+
+A maior sobreposição está no \textit{Hardcore Scream} grave, com mediana de 0,22 no limiar 0,20, contra no máximo 0,07 nas demais combinações de técnica e registro distorcidas; com limiar 0,30, o \textit{Hardcore Scream} chega a 0,27 e a separação perde nitidez. Adotamos como parâmetro uma rampa de 0,10 a 0,20, a calibrar com microfone real.
+
+\subsection{Robustez}
+A Tabela~\ref{tab:robustez} mostra que o \textit{random forest} cai para perto do acaso com ruído rosa a 10 dB (0,513), música de metal a 10 dB (0,546) e rock a 10 dB (0,646), com o modo de falha de classificar tudo como distorcido (\textit{recall} da voz limpa entre 0,03 e 0,30, e da distorcida acima de 0,99), enquanto as CNNs permanecem acima de 0,90 até 10 dB. O microfone ruim tem efeito pequeno (queda de 0,7 a 1,8 ponto nas CNNs). Ruído rosa a 0 dB quebra as duas CNNs (0,567 e 0,622), com o \textit{recall} da voz limpa em 0,30 na versão sem \textit{augmentation}. Com música a 0 dB elas ficam entre 0,83 e 0,87, com desvios altos entre \textit{folds} (0,07 a 0,11). A Tabela~\ref{tab:rec} mostra o \textit{recall} por classe, que revela as direções do erro: ruído e música pesada empurram a decisão para distorcida, e com música calma a 0 dB o \textit{recall} da distorcida cai para 0,67, enquanto o da limpa fica em 0,99; não investigamos a causa.
+
+A \textit{baseline} de limiar da confiança do YIN mostra que a queda do \textit{random forest} não é uma propriedade da tarefa: com um único parâmetro, ela mantém 0,93 a 0,94 até 10 dB, onde o \textit{random forest} cai para 0,51 a 0,65, de modo que o colapso se deve aos atributos espectrais, que mudam com o ruído, e não à separação entre os modos. Em relação à CNN sem \textit{augmentation}, fica de 4 a 5 pontos abaixo em áudio limpo, com microfone ruim e com ruído ou música a 20 dB; é equivalente com ruído rosa a 10 dB (0,941 contra 0,931 e 0,903) e de 2 a 4 pontos abaixo com música a 10 dB, diferença da ordem do desvio entre \textit{folds}. Com música a 0 dB cai para 0,50 a 0,53, onde as CNNs mantêm de 0,83 a 0,87, a maior vantagem observada, e com ruído rosa a 0 dB todos os métodos falham. Quando a \textit{baseline} falha, o erro tem sempre a mesma direção (\textit{recall} da distorcida próximo de 1,00 e da limpa próximo de 0,00), o que, para a política de peso, equivale a anular o peso do pitch; essa leitura é uma interpretação, não uma medição. Adotamos a fração de quadros confiáveis, que superou a mediana da confiança em todas as condições, mas a escolha entre as duas pontuações foi feita com o mesmo teste.
+
+\begin{table}[H]
+	\caption{Acurácia balanceada sob degradação (média $\pm$ desvio entre 5 \textit{folds}). Rosa: ruído rosa; Metal, Rock e Calma: música de fundo; CMNDF: limiar da confiança do YIN.}
+	\label{tab:robustez}
+	\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+	\begin{tabular}{|l|c|c|c|c|}
+		\hline
+		\textbf{Condição} & \textbf{CNN}    & \textbf{CNN s/ aug.} & \textbf{RF}     & \textbf{CMNDF}  \\ \hline
+		Limpo             & 0,987$\pm$0,013 & 0,992$\pm$0,006      & 0,976$\pm$0,013 & 0,943$\pm$0,014 \\ \hline
+		Microfone ruim    & 0,980$\pm$0,010 & 0,974$\pm$0,011      & 0,958$\pm$0,020 & 0,931$\pm$0,016 \\ \hline
+		Rosa, 20 dB       & 0,988$\pm$0,006 & 0,980$\pm$0,011      & 0,692$\pm$0,036 & 0,942$\pm$0,013 \\ \hline
+		Rosa, 10 dB       & 0,903$\pm$0,079 & 0,931$\pm$0,061      & 0,513$\pm$0,004 & 0,941$\pm$0,017 \\ \hline
+		Rosa, 0 dB        & 0,567$\pm$0,105 & 0,622$\pm$0,128      & 0,500$\pm$0,000 & 0,500$\pm$0,000 \\ \hline
+		Metal, 20 dB      & 0,986$\pm$0,012 & 0,986$\pm$0,007      & 0,884$\pm$0,046 & 0,942$\pm$0,013 \\ \hline
+		Metal, 10 dB      & 0,969$\pm$0,027 & 0,956$\pm$0,027      & 0,546$\pm$0,014 & 0,932$\pm$0,023 \\ \hline
+		Metal, 0 dB       & 0,868$\pm$0,069 & 0,834$\pm$0,112      & 0,500$\pm$0,000 & 0,500$\pm$0,000 \\ \hline
+		Rock, 20 dB       & 0,984$\pm$0,014 & 0,986$\pm$0,007      & 0,914$\pm$0,031 & 0,943$\pm$0,013 \\ \hline
+		Rock, 10 dB       & 0,965$\pm$0,032 & 0,955$\pm$0,028      & 0,646$\pm$0,025 & 0,929$\pm$0,020 \\ \hline
+		Rock, 0 dB        & 0,859$\pm$0,066 & 0,828$\pm$0,092      & 0,540$\pm$0,016 & 0,508$\pm$0,005 \\ \hline
+		Calma, 20 dB      & 0,978$\pm$0,023 & 0,989$\pm$0,009      & 0,963$\pm$0,014 & 0,943$\pm$0,015 \\ \hline
+		Calma, 10 dB      & 0,954$\pm$0,040 & 0,967$\pm$0,024      & 0,888$\pm$0,036 & 0,932$\pm$0,025 \\ \hline
+		Calma, 0 dB       & 0,848$\pm$0,112 & 0,829$\pm$0,095      & 0,637$\pm$0,036 & 0,528$\pm$0,024 \\ \hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\caption{\textit{Recall} por classe (voz limpa / voz distorcida), média de 5 \textit{folds}.}
+	\label{tab:rec}
+	\centering\scriptsize
+	\setlength{\tabcolsep}{3pt}
+	\begin{tabular}{|l|c|c|c|}
+		\hline
+		\textbf{Condição} & \textbf{CNN s/ augmentation} & \textbf{RF}   & \textbf{CMNDF} \\ \hline
+		Limpo             & 0,993 / 0,992                & 0,970 / 0,982 & 0,949 / 0,937  \\ \hline
+		Microfone ruim    & 0,960 / 0,989                & 0,972 / 0,944 & 0,940 / 0,922  \\ \hline
+		Ruído rosa, 20 dB & 0,973 / 0,987                & 0,386 / 0,998 & 0,941 / 0,944  \\ \hline
+		Ruído rosa, 10 dB & 0,888 / 0,975                & 0,026 / 1,000 & 0,911 / 0,971  \\ \hline
+		Ruído rosa, 0 dB  & 0,299 / 0,944                & 0,000 / 1,000 & 0,000 / 1,000  \\ \hline
+		Metal, 10 dB      & 0,974 / 0,937                & 0,094 / 0,999 & 0,887 / 0,977  \\ \hline
+		Metal, 0 dB       & 0,875 / 0,794                & 0,000 / 1,000 & 0,000 / 1,000  \\ \hline
+		Rock, 10 dB       & 0,962 / 0,949                & 0,298 / 0,995 & 0,882 / 0,977  \\ \hline
+		Rock, 0 dB        & 0,825 / 0,831                & 0,085 / 0,996 & 0,016 / 1,000  \\ \hline
+		Calma, 10 dB      & 0,996 / 0,937                & 0,785 / 0,990 & 0,890 / 0,974  \\ \hline
+		Calma, 0 dB       & 0,992 / 0,666                & 0,276 / 0,998 & 0,057 / 0,999  \\ \hline
+	\end{tabular}
+\end{table}
+
+Considerando as 14 condições da Tabela~\ref{tab:robustez}, a média das diferenças absolutas entre as duas CNNs é de aproximadamente 1,7 ponto percentual. Já a média das diferenças com sinal é de aproximadamente 0,05 ponto percentual, pois diferenças positivas e negativas se compensam. Essas duas estatísticas não devem ser confundidas. A versão com \textit{augmentation} fica 3,4 pontos acima com música de metal a 0 dB e 2,8 e 5,5 pontos abaixo com ruído rosa a 10 e 0 dB; as diferenças devem ser interpretadas considerando também a dispersão entre \textit{folds}. A \textit{augmentation} usada (ganho, ruído leve e máscaras) não incluía mistura com ruído rosa ou música, então o resultado vale para essa \textit{augmentation} e não para \textit{augmentation} por mistura.
+
+\subsection{Modelo final no navegador}
+O modelo final é a CNN sem \textit{augmentation}, treinada com todos os cantores (13 épocas). Na divisão de validação dessa execução, em cantores separados do treino, a acurácia balanceada foi de 0,997. Esse valor pertence a uma única partição interna, não é a média dos 5 \textit{folds} da Tabela~\ref{tab:desempenho} e não deve ser comparado a 0,992$\pm$0,006 nem lido como desempenho esperado em dados novos. A escolha é pragmática e metodologicamente limitada. A versão sem \textit{augmentation} apresentou a maior acurácia balanceada em áudio sem degradação, mas não foi avaliada nas quatro classes. A comparação de robustez entre as versões foi examinada nos próprios \textit{folds} usados como teste, e esses resultados influenciaram a escolha do modelo final. Assim, os folds de teste participaram da seleção e deixaram de constituir uma avaliação final independente para essa decisão, introduzindo risco de viés de seleção e otimismo nas estimativas comparativas. Embora 15\% dos cantores do conjunto de treinamento de cada fold tenham sido reservados para validação durante a parada antecipada, essa validação interna não corrige o uso posterior dos resultados dos folds de teste para escolher entre as configurações. Não é possível afirmar que houve uma seleção exclusivamente por validação. Como os experimentos não foram refeitos com uma partição independente, os resultados são mantidos como evidência exploratória, e a confirmação imparcial da escolha fica como trabalho futuro. Por consequência, as estimativas deste capítulo descrevem o desempenho da configuração escolhida nos mesmos \textit{folds} que orientaram a escolha, e não o desempenho esperado em uma amostra independente. O modelo ocupa 239 KB em ONNX; o erro máximo entre PyTorch e ONNX foi de $6\times10^{-8}$ e o log-Mel em JavaScript difere do treino por menos de $3\times10^{-6}$ em janelas reais. As probabilidades do onnxruntime-web ficaram a no máximo $3\times10^{-8}$ das obtidas em Python em uma janela de cada classe. Esses testes verificam a paridade numérica do pipeline demonstrativo, não a integração ponta a ponta com a sala multiplayer. Em teste informal com microfone e fones, a voz limpa foi reconhecida como limpa e o gutural como distorcido; a fala foi classificada como distorcida, por não estar nos dados de treino, o que não foi quantificado. A captura pelo microfone exige contexto seguro: em HTTP servido pelo IP da rede local o navegador não expõe \texttt{getUserMedia}, então a demonstração em outro aparelho depende de \textit{localhost} ou de HTTPS, que o RNF3 já exige para a API. O custo por decisão foi medido no navegador, com 100 execuções por aparelho, em três máquinas: o desktop de desenvolvimento (Ryzen 5 5500, Chromium \textit{headless}), um notebook (Dell Inspiron 5567, i5-7200U, Firefox 156) e um celular (Poco X5 5G, Brave sobre Chromium 157, 4 núcleos). O log-Mel em JavaScript ficou entre 3,4 e 12 ms e a inferência ONNX entre 2,2 e 4,1 ms, com total entre 5,6 e 16 ms; o maior p95 foi 16 ms, 3,2\% do intervalo de 500 ms entre decisões. O celular ficou em 7,8 ms, atrás apenas do desktop (5,6 ms); no notebook, de 16 ms, o gargalo está no log-Mel em JavaScript (12 ms) e não na inferência (3 ms), e como ele reúne CPU mais antiga e outro motor JavaScript, não separamos as duas causas. A carga inicial soma 239 KB do modelo, 85 KB do onnxruntime-web e 2,4 MB do runtime WebAssembly, e é ela que domina a espera na primeira decisão. iOS e Safari não foram medidos.
+
+%% ============================================================ EXPLORATÓRIO
+\section{Avaliação técnica exploratória dos métodos de pitch}\label{sec:expl}
+\subsection{Métodos}
+Sem faixa de referência, avaliamos como a componente de pitch poderia ser pontuada. Todos os métodos usam o peso $\rho$ por quadro (confiança do YIN). Seja $m$ o pitch em semitons (MIDI, A4 $=$ 440 Hz).
+\textbf{A} (grade cromática absoluta, família de \cite{nakano2006}): $s=1-|m-\mathrm{round}(m)|/0{,}5$, média ponderada, sem descontar o desvio do próprio cantor. \textbf{B1} (tonalidade binária): proporção ponderada de quadros cuja nota pertence à escala de uma tonalidade fornecida previamente ao método; neste experimento, essa tonalidade foi informada, não estimada pelo próprio B1. Essa dependência é uma limitação operacional importante. O artigo de Hsieh \textit{et al.} \cite{hsieh2025}, por sua vez, estima a tonalidade a partir do acompanhamento e da voz por meio de um classificador próprio, não sendo correto atribuir a ele a exigência de tom manualmente informado. \textbf{B2} é uma variante nossa, contínua: $s=1-\min(d,1)$, com $d$ a distância em semitons até a nota da escala mais próxima. Os métodos D, D2 e D2b são métodos com referência: utilizam a voz do original separada com o Demucs \cite{demucs2023} e comparam classes de altura (0 a 12) em \textit{bins} de 40 ms com a distância circular média $\bar d$ (em semitons), com nota $1-\bar d/3$: \textbf{D} usa DTW em faixa; \textbf{D2} compara quadro a quadro com um único atraso global (até $\pm$0,3 s), sem DTW; e \textbf{D2b} estima o atraso global pelo envelope de energia da voz (até $\pm$1 s), sem usar o pitch, e depois compara as classes de altura nesse atraso fixo.
+
+\subsection{Detalhes dos métodos com referência}
+Nos métodos D, D2 e D2b, a classe de altura de cada \textit{bin} de 40 ms é a média circular das classes dos quadros com peso $\rho\geq0{,}5$ nesse \textit{bin}, mantida apenas se o comprimento do vetor médio for maior que 0,3; \textit{bins} sem pitch confiável ficam vazios. O D usa a distância circular entre as classes de altura ($0$ a $6$ semitons) como custo de um DTW com faixa de Sakoe--Chiba de 10\% do comprimento. No D2, para cada atraso $L$ entre $-8$ e $+8$ \textit{bins}, comparam-se os \textit{bins} do \textit{cover} e da referência alinhados por $L$; concorrem apenas os atrasos com pelo menos 30 pares confiáveis e 50\% do máximo de pares entre todos os atrasos, e vence o de menor custo médio. No D2b, o envelope é o logaritmo da energia por \textit{bin}, com piso 40 dB abaixo do pico e normalização z; o atraso (até $\pm$1 s) é o que maximiza a correlação cruzada, exigindo sobreposição de pelo menos metade do trecho, e só então se calcula o custo de classes de altura nesse atraso fixo. A nota é anulada (não calculada) se a cobertura for menor que 0,10, se houver menos de 30 pares ou, no D2b, se a correlação do envelope for menor que 0,10; esses limiares são arbitrários e foram escolhidos de forma conservadora, antes de ver a cobertura real.
+
+\subsection{Dados experimentais}
+Usamos três músicas, em trechos de 30 s: \textit{In the End} (Linkin Park, Mi$\flat$ menor), \textit{I Really Want to Stay at Your House} (Rosa Walton, Ré$\sharp$ menor) e \textit{Hugs} (Paledusk, Fá menor; o tom é o menos certo, pois o \textit{chroma} da mixagem sugeriu Lá menor). Cada música tem dois \textit{covers}, de dois cantores amadores, gravados só com a voz enquanto ouviam a música original, com a voz do cantor, em fones: 6 \textit{covers}. Os originais estão afinados em A $=$ 440 Hz ($\pm$2 cents) e os \textit{covers} ficam de 18 a 50 cents abaixo.
+
+\subsection{Resultados}
+\textbf{Comportamento nas gravações de referência e nos covers.} A Tabela~\ref{tab:orig} apresenta os valores produzidos pelos métodos A, B1 e B2 nas gravações originais e a faixa observada nos seis covers. Esses valores descrevem a saída dos algoritmos nesse conjunto específico; não devem ser interpretados como uma classificação objetiva da qualidade dos cantores nem como validação da pontuação.
+
+\begin{table}[H]
+	\caption{Valores dos métodos A, B1 e B2 nas gravações originais e faixa observada nos covers.}
+	\label{tab:orig}
+	\centering\scriptsize
+	\begin{tabular}{|l|c|c|c|}
+		\hline
+		                              & \textbf{A} & \textbf{B1} & \textbf{B2} \\ \hline
+		\textit{In the End}, original & 0,74       & 0,94        & 0,84        \\ \hline
+		Rosa, original                & 0,87       & 0,99        & 0,93        \\ \hline
+		\textit{Hugs}, original       & 0,66       & 0,81        & 0,73        \\ \hline
+		6 \textit{covers} (faixa)     & 0,49--0,53 & 0,47--0,77  & 0,47--0,64  \\ \hline
+	\end{tabular}
+\end{table}
+
+\textbf{Sensibilidade a deslocamentos.} Cada \textit{cover} foi deslocado em $\pm$50, $\pm$100 e $\pm$200 cents (o deslocamento medido no próprio áudio teve erro mediano de 1 cent). A Tabela~\ref{tab:shift} mostra que A cai em $\pm$50 e não enxerga $\pm$100 nem $\pm$200 (a grade se repete a cada semitom), que B1 e B2 oscilam sem tendência consistente e que o D quase não reage, pois o DTW permite casar uma nota com outra da mesma classe. D2 e D2b reagem fortemente: em $-$100 e $-$200 cents a nota cai nos 6 \textit{covers} (D2b: $-0{,}223$ e $-0{,}414$). Em deslocamentos positivos a nota sobe até cerca de $+$100 cents e o pico fica acima de zero em 5 dos 6 \textit{covers}, o que sugere, como hipótese não testada, que em classe de altura os \textit{covers} estão abaixo da referência.
+
+\begin{table}[H]
+	\caption{Nota média dos 6 \textit{covers} por deslocamento (cents) e amplitude (máximo menos mínimo).}
+	\label{tab:shift}
+	\centering\scriptsize
+	\setlength{\tabcolsep}{3pt}
+	\begin{tabular}{|c|c|c|c|c|c|c|}
+		\hline
+		\textbf{Desl.} & \textbf{A} & \textbf{B1} & \textbf{B2} & \textbf{D} & \textbf{D2} & \textbf{D2b} \\ \hline
+		$-200$         & 0,517      & 0,579       & 0,543       & 0,606      & 0,074       & 0,029        \\ \hline
+		$-100$         & 0,519      & 0,576       & 0,537       & 0,618      & 0,240       & 0,219        \\ \hline
+		$-50$          & 0,486      & 0,585       & 0,535       & 0,658      & 0,348       & 0,352        \\ \hline
+		0              & 0,511      & 0,606       & 0,552       & 0,649      & 0,403       & 0,442        \\ \hline
+		$+50$          & 0,481      & 0,643       & 0,577       & 0,687      & 0,510       & 0,563        \\ \hline
+		$+100$         & 0,518      & 0,623       & 0,561       & 0,679      & 0,541       & 0,596        \\ \hline
+		$+200$         & 0,514      & 0,542       & 0,514       & 0,644      & 0,471       & 0,488        \\ \hline
+		\textbf{Ampl.} & 0,038      & 0,101       & 0,063       & 0,081      & 0,467       & 0,567        \\ \hline
+	\end{tabular}
+\end{table}
+
+
+\textbf{Atraso de gravação.} O D2 escolheu o atraso no limite da janela ($\pm$0,32 s) em 14 de 42 casos. O D2b, que o estima pelo envelope, mantém o mesmo atraso em todos os deslocamentos, como projetado: $-$0,56, $+$0,68 e $-$0,48 s no cantor 1, e $+$0,04, $-$0,16 e $+$0,16 s no cantor 2. A diferença entre os dois cantores em cada música (cantor 2 menos cantor 1: $+$0,60, $-$0,84 e $+$0,64 s) coincide com a medida direta do envelope entre os \textit{covers}, o que indica defasagem de gravação de até cerca de 0,7 s.
+
+A Tabela~\ref{tab:cover} detalha, por \textit{cover}, as notas sem deslocamento, o atraso e a correlação do envelope do D2b, a cobertura e o deslocamento em que o D2 atinge o pico. A cobertura do D2b (fração dos quadros confiáveis do \textit{cover} com par confiável na referência) vai de 0,23 a 0,55, o que limita a evidência por \textit{cover}, principalmente no \textit{Hugs}, em que a referência tem \textit{screams}.
+
+\begin{table}[H]
+	\caption{Detalhe por \textit{cover}: D2 e D2b sem deslocamento, atraso e correlação do envelope (D2b), cobertura (D2b) e pico do D2.}
+	\label{tab:cover}
+	\centering\tiny
+	\setlength{\tabcolsep}{2pt}
+	\begin{tabular}{|l|c|c|c|c|c|c|}
+		\hline
+		\textbf{Cover}                & \textbf{D2} & \textbf{D2b} & \textbf{Atraso} & \textbf{Corr.} & \textbf{Cob.} & \textbf{Pico D2} \\ \hline
+		\textit{In the End}, cantor 1 & 0,46        & 0,57         & $-$0,56         & 0,48           & 0,46          & $+$100           \\ \hline
+		\textit{In the End}, cantor 2 & 0,25        & 0,22         & $+$0,04         & 0,57           & 0,55          & $+$100           \\ \hline
+		Rosa, cantor 1                & 0,44        & 0,55         & $+$0,68         & 0,38           & 0,24          & $+$50            \\ \hline
+		Rosa, cantor 2                & 0,38        & 0,38         & $-$0,16         & 0,35           & 0,31          & $+$200           \\ \hline
+		\textit{Hugs}, cantor 1       & 0,57        & 0,65         & $-$0,48         & 0,47           & 0,23          & 0                \\ \hline
+		\textit{Hugs}, cantor 2       & 0,32        & 0,29         & $+$0,16         & 0,58           & 0,28          & $+$100           \\ \hline
+	\end{tabular}
+\end{table}
+
+%% ============================================================ DISCUSSÃO
+\section{Discussão}\label{sec:disc}
+\textbf{O classificador.} A separação entre voz limpa e distorcida é robusta em dados de estúdio e razoavelmente robusta a ruído e música de fundo até 10 dB, mas deixa de ser confiável quando o ruído iguala o nível da voz. Como o aplicativo prevê o uso de fones, o vazamento de música pelo alto-falante é menos provável que o ruído do ambiente; ainda assim, o desempenho com gravações reais de karaokê não foi medido.
+
+\textbf{Seleção do modelo e validade das estimativas.} A configuração final foi escolhida com o apoio dos resultados dos cinco \textit{folds} que também serviram de teste. Isso não invalida os experimentos, mas muda o que eles podem afirmar: as médias de 0,987 e 0,992 no binário e as comparações de robustez são estimativas exploratórias e provavelmente otimistas, porque a mesma informação que avaliava as configurações orientou a escolha entre elas. O valor de 0,997 obtido na validação de uma execução única não corrige essa limitação e não substitui um teste independente: ele indica apenas que a configuração se ajusta bem a essa partição interna. A consequência prática é que o trabalho demonstra a viabilidade e a consistência da separação binária nas condições testadas, mas não estabelece o desempenho esperado em cantores, estilos e gravações novos. Para o TCC II, a seleção deve ser feita exclusivamente em validação, com o conjunto de teste reservado e consultado uma única vez, ao final.
+
+\textbf{O valor da CNN frente à \textit{baseline} de periodicidade.} Um limiar de um parâmetro sobre a confiança do YIN já alcança 0,943, e a CNN acrescenta cerca de cinco pontos em áudio limpo e a única vantagem grande de robustez, com música no mesmo nível da voz (0,83 a 0,87 contra 0,50 a 0,53). Para o objetivo de ponderar o pitch, a própria confiança já carrega a maior parte da informação, e a CNN serve principalmente para rotular o modo na interface e para manter a decisão quando a periodicidade é destruída pelo fundo. Não testamos uma combinação das duas fontes, que fica como trabalho futuro.
+
+\textbf{Comparação entre CNN e \textit{random forest}.} A comparação não isola o efeito da arquitetura do modelo. A CNN recebe o espectrograma log-Mel em duas dimensões e aprende filtros convolucionais sobre a estrutura local do sinal; o \textit{random forest}, por sua vez, recebe 189 atributos agregados derivados do espectro, dos MFCC e do fluxo espectral. Portanto, além da família de classificador, diferem a representação de entrada e a maneira como as informações temporais e espectrais são apresentadas ao algoritmo. Os resultados permitem comparar os dois pipelines nas condições experimentais utilizadas, mas não atribuir toda a diferença observada exclusivamente à arquitetura CNN. A robustez reportada também depende das degradações sintéticas e das divisões por cantor, não podendo ser extrapolada para qualquer gravação real.
+
+\textbf{Comparação com a literatura.} O artigo do EMVD \cite{tailleur2024} reporta, com uma EfficientNet-B0, 93\% de acurácia no binário e 75\% em quatro classes, com divisão aleatória por arquivo. Nossos resultados com divisão por cantor (0,987 a 0,992 no binário e 0,834 em quatro classes) não são diretamente comparáveis, pois o pré-processamento, a métrica e a divisão diferem, mas indicam que uma CNN de 60 mil parâmetros basta para o binário e que a separação entre as quatro técnicas é bem menos clara que a entre limpa e distorcida.
+
+\textbf{A política de pitch.} A confiança do YIN apresentou diferenças entre as classes no conjunto EMVD, especialmente em dados de estúdio. Isso sustenta a investigação da periodicidade como indicador auxiliar, mas não demonstra que o YIN reconheça diretamente técnicas vocais ou qualidade de canto. O estudo exploratório mostra que a pontuação de pitch \textit{em si} não está validada: reagir a deslocamentos controlados é uma propriedade desejável, mas não suficiente para demonstrar que a métrica representa adequadamente a afinação. Os resultados indicam que A, B1 e B2 apresentam baixa amplitude de resposta, enquanto D2 e D2b respondem mais fortemente aos deslocamentos, mas dependem de uma referência vocal. O D2b também exige a voz do original, que o karaokê real normalmente não tem; só A, B1 e B2 são aplicáveis sem referência, e eles quase não reagiram (amplitude de no máximo 0,10).
+
+\textbf{Ameaças à validade.} O estudo de pitch utiliza três músicas e seis covers de dois cantores, o que restringe a diversidade do conjunto e impede generalizações para outros estilos, vozes e condições de gravação. O tom de \textit{Hugs} é incerto, e a voz de referência separada pelo Demucs tem baixa cobertura (os quadros confiáveis do cover com par na referência foram de 23\% a 55\%). Os limiares do D2 e do D2b são heurísticos, as degradações de robustez são sintéticas, o instrumental vem de três trechos de 30 s e os deslocamentos de pitch também alteram o timbre. A variante B2 é nossa e ainda não possui validação independente. Além disso, os métodos D, D2 e D2b dependem de uma referência vocal, condição que não está disponível no cenário operacional pretendido.
+
+\textbf{Decisões de arquitetura não validadas.} A topologia P2P evita que o servidor receba e retransmita os fluxos de áudio, mas cada cliente mantém cinco envios simultâneos e o número de conexões cresce com o quadrado dos participantes. Uma SFU reduziria as conexões de saída por cliente e introduziria um componente central no caminho da mídia, com custo de operação; para seis participantes, o projeto prioriza P2P e mantém a SFU como alternativa. Manter o estado apenas na memória de uma instância simplificaria o protótipo, mas criaria dependência entre a sessão e o processo que a atende; o armazenamento compartilhado evita essa dependência e transfere a dificuldade para concorrência e consistência. O uso de links externos amplia a variedade de conteúdo e reduz o controle sobre a fonte, de modo que reprodução, BPM e ajuste de tom dependem das capacidades de cada serviço. E a distinção entre registrado e convidado reduz etapas de entrada, mas tem consequência explícita: se o \textit{host} sair e restarem apenas convidados, a sala é encerrada.
+
+\textbf{Implicação para o projeto.} A escolha de uma métrica de pitch sem referência permanece em aberto. Os resultados sustentam a classificação de modo vocal no conjunto e nas condições controladas avaliadas; não validam a pontuação de pitch, a política de ponderação em uso real ou a nota final de canto. A política baseada em CMNDF deve ser entendida como hipótese de projeto, pois a periodicidade também é afetada por ruído e qualidade de gravação.
+
+%% ============================================================ CONCLUSÕES
+\section{Conclusões e trabalhos futuros}\label{sec:conc}
+Neste TCC I, apresentamos a proposta do Hear Me Out Karaoke, definimos sua arquitetura e conduzimos experimentos com componentes de processamento de áudio e inteligência artificial. O MVP executado contempla comunicação de voz P2P entre dois participantes. A captura de áudio por AudioWorklet e a inferência do classificador ONNX foram demonstradas em uma página independente, com paridade numérica entre as implementações verificadas; esse pipeline ainda não está integrado à aplicação da sala nem à pontuação multiplayer.
+
+\textbf{Resultados obtidos.} No conjunto EMVD, com 27 cantores, 760 arquivos e aproximadamente 95 minutos de áudio, a CNN obteve acurácia balanceada de 0,992$\pm$0,006 na tarefa binária, segundo a divisão por cantor reportada. Como a configuração final foi escolhida com os mesmos \textit{folds} usados como teste, esse valor é uma estimativa exploratória, não uma medida independente de generalização. Os experimentos controlados indicaram robustez a determinadas condições de ruído rosa, música de fundo e degradação simulada de microfone. A execução ONNX na demonstração apresentou paridade numérica com o pipeline de referência. Os resultados devem ser interpretados dentro dos limites dos dados, das partições e das transformações utilizadas. Eles não permitem afirmar que o desempenho será o mesmo em qualquer estilo musical, microfone ou ambiente doméstico.
+
+\textbf{Resultados inconclusivos.} Os testes técnicos dos seis métodos de pitch mostraram comportamentos distintos diante de deslocamentos controlados. A, B1 e B2 apresentaram baixa sensibilidade em parte dos deslocamentos, enquanto D2 e D2b responderam mais claramente, mas dependem de uma referência vocal. A baixa cobertura de quadros comparáveis em alguns trechos também limita a interpretação dos resultados. Com esses experimentos, foi possível observar propriedades e limitações dos algoritmos. Eles não demonstram, porém, que as saídas correspondam à afinação percebida e tampouco validam a pontuação final de canto.
+
+\textbf{Limitações metodológicas e de generalização.} A seleção da CNN final foi influenciada pelos resultados dos próprios \textit{folds} de teste, o que introduz risco de viés de seleção; a avaliação deve ser refeita com seleção exclusiva em validação e teste final independente. O limiar da baseline CMNDF foi selecionado em janelas de treinamento sem degradação, contendo as duas classes, sem conjunto de validação independente. As degradações de ruído rosa, música de fundo e microfone foram sintéticas e controladas. O EMVD contém técnicas vocais extremas, mas não representa necessariamente música pop, rock em condições de karaokê, rap, fala, diferentes microfones, ambientes domésticos ou usuários sem treinamento vocal. A separação por cantor reduz o risco de vazamento de identidade entre treino e teste, mas não garante generalização para toda a população de usuários. Além disso, a CMNDF mede periodicidade, não afinação ou qualidade vocal, e pode reduzir a confiança de uma voz limpa gravada em condições acústicas desfavoráveis.
+
+\textbf{Funcionalidades ainda não validadas ou pendentes.} A integração do classificador ONNX ao fluxo de captura e à pontuação da sala multiplayer não foi realizada. A composição do score, planejada para implementação no TCC II, prevê pitch, volume e ritmo e permanece sem validação: os pesos de volume e ritmo não foram calibrados, e a pontuação total não foi validada com usuários. Também não foram executados testes formais unitários, de integração, desempenho, rede ou usabilidade. A arquitetura para seis participantes, a sincronização da reprodução, a meta de diferença de até 86 ms entre os instantes de início, a escalabilidade com réplicas e a alternativa SFU ainda precisam ser implementadas ou avaliadas.
+
+\textbf{Trabalhos futuros.} No TCC II, o primeiro passo será integrar o ONNX à aplicação da sala e concluir os testes do MVP com dois participantes. Em seguida, pretende-se avaliar a expansão para até seis participantes, caso o cronograma permita; implementar a reprodução sincronizada e medir a diferença entre os instantes efetivos de início; integrar links externos de provedores compatíveis e documentar suas limitações; ampliar a avaliação técnica dos métodos de pitch com conjuntos independentes, deslocamentos controlados e critérios separados de sensibilidade, estabilidade e cobertura; calibrar os componentes de volume e ritmo; avaliar gravações reais de karaokê e equipamentos diversos; e estruturar testes unitários, de integração, desempenho, rede e usabilidade. Também será necessário repetir a seleção do classificador com conjunto de validação independente e avaliação final não utilizada na escolha do modelo. A arquitetura deverá ainda ser avaliada quanto ao custo da malha P2P e à eventual adoção de SFU conforme a carga observada.
+
+\subsection{Cronograma do TCC II}
+A Tabela~\ref{tab:cron} traz o cronograma do TCC II, de janeiro a maio de 2027, a partir dos trabalhos futuros acima.
+
+\begin{table}[H]
+	\caption{Cronograma do TCC II, de janeiro a maio de 2027.}
+	\label{tab:cron}
+	\centering\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\renewcommand{\arraystretch}{1.05}
+	\begin{tabular}{|p{3.95cm}ccccc|}
+		\hline
+		\rowcolor{azulFEI}
+		\textcolor{white}{\textbf{Etapa}}                 & \textcolor{white}{\textbf{Jan}}       & \textcolor{white}{\textbf{Fev}}       & \textcolor{white}{\textbf{Mar}}       & \textcolor{white}{\textbf{Abr}}       & \textcolor{white}{\textbf{Mai}}       \\ \hline
+		Integrar o ONNX à pontuação                       & \cellcolor{azulFEI}\rule{0pt}{0.36cm} & \cellcolor{azulFEI}\rule{0pt}{0.36cm} &                                       &                                       &                                       \\ \hline
+		\rowcolor{grayFEI!10}
+		MVP de sala com dois participantes                & \cellcolor{azulFEI}\rule{0pt}{0.36cm} & \cellcolor{azulFEI}\rule{0pt}{0.36cm} &                                       &                                       &                                       \\ \hline
+		Catálogo por links externos                       & \cellcolor{azulFEI}\rule{0pt}{0.36cm} & \cellcolor{azulFEI}\rule{0pt}{0.36cm} &                                       &                                       &                                       \\ \hline
+		\rowcolor{grayFEI!10}
+		\textit{Play} sincronizado e atraso               &                                       & \cellcolor{azulFEI}\rule{0pt}{0.36cm} & \cellcolor{azulFEI}\rule{0pt}{0.36cm} &                                       &                                       \\ \hline
+		Obtenção/validação de metadados dos links         &                                       & \cellcolor{azulFEI}\rule{0pt}{0.36cm} & \cellcolor{azulFEI}\rule{0pt}{0.36cm} &                                       &                                       \\ \hline
+		\rowcolor{grayFEI!10}
+		Implementar score inicial (pitch, volume e ritmo) &                                       &                                       & \cellcolor{azulFEI}\rule{0pt}{0.36cm} &                                       &                                       \\ \hline
+		Calibrar score com testes técnicos                &                                       &                                       &                                       & \cellcolor{azulFEI}\rule{0pt}{0.36cm} &                                       \\ \hline
+		\rowcolor{grayFEI!10}
+		Testes com usuários                               &                                       &                                       &                                       & \cellcolor{azulFEI}\rule{0pt}{0.36cm} & \cellcolor{azulFEI}\rule{0pt}{0.36cm} \\ \hline
+		Redação e revisão do texto                        &                                       &                                       &                                       & \cellcolor{azulFEI}\rule{0pt}{0.36cm} & \cellcolor{azulFEI}\rule{0pt}{0.36cm} \\ \hline
+		\rowcolor{grayFEI!10}
+		Ensaio e banca                                    &                                       &                                       &                                       &                                       & \cellcolor{azulFEI}\rule{0pt}{0.36cm} \\ \hline
+	\end{tabular}
+\end{table}
+
+\textbf{Marcos:} MVP com dois participantes, modos simultâneo e por turnos, voz P2P e \textit{play} sincronizado; atraso medido contra a meta de 86 ms; entrega da monografia.
+
+\section{Referências}
+\label{sec:referencias}
+\printbibliography[heading=none]
+
+\end{document}

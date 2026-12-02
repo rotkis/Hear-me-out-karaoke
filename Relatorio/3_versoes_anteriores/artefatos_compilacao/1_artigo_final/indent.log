@@ -1,0 +1,33 @@
+INFO:  latexindent version 3.24.7, 2025-08-15, a script to indent .tex files
+       latexindent lives here: /usr/share/texmf-dist/scripts/latexindent/
+       Mon Nov 23 01:00:48 2026
+       Filename: /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.tex
+INFO:  Processing switches:
+       -s|--silent: Silent mode active (you have used either -s or --silent)
+       -w|--overwrite: Overwrite mode active, will make a back up before overwriting
+INFO:  Directory for backup files and log file indent.log:
+       /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final
+INFO:  YAML settings read: defaultSettings.yaml
+       Reading defaultSettings.yaml from /usr/share/texmf-dist/scripts/latexindent/defaultSettings.yaml
+INFO:  YAML reading settings
+       Home directory is /home/manga10p
+       latexindent.pl didn't find indentconfig.yaml or .indentconfig.yaml
+       see all possible locations: https://latexindentpl.readthedocs.io/en/latest/sec-appendices.html#indentconfig-options)
+INFO:  Backup procedure (-w flag active):
+       /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.bak0 already exists, incrementing by 1 (see maxNumberOfBackUps)
+       /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.bak1 already exists, incrementing by 1 (see maxNumberOfBackUps)
+       /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.bak2 already exists, incrementing by 1 (see maxNumberOfBackUps)
+       /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.bak3 already exists, incrementing by 1 (see maxNumberOfBackUps)
+       /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.bak4 already exists, incrementing by 1 (see maxNumberOfBackUps)
+       /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.bak5 already exists, incrementing by 1 (see maxNumberOfBackUps)
+       Backing up /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.tex to /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.bak6...
+       /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.tex will be overwritten after indentation
+INFO:  Phase 1: searching for objects
+INFO:  Phase 2: finding surrounding indentation
+INFO:  Phase 3: indenting objects
+INFO:  Phase 4: final indentation check
+INFO:  Output routine:
+       Overwriting file /home/manga10p/Work/Hear-me-out-karaoke/Relatorio/1_artigo_final/main.tex
+       --------------
+INFO:  Please direct all communication/issues to:
+        https://github.com/cmhughes/latexindent.pl

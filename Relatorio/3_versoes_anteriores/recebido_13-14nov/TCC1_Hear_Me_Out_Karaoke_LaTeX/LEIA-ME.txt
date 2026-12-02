@@ -1,0 +1,29 @@
+TCC 1 — HEAR ME OUT KARAOKE
+Centro Universitário FEI — 2º semestre/2026
+
+ARQUIVOS
+- main.tex: texto do artigo em LaTeX.
+- tcc.cls: classe de formatação fornecida no template da FEI (mantida sem alterações).
+- referencias.bib: referências bibliográficas citadas no texto.
+- arquitetura.png: diagrama da arquitetura lógica proposta.
+- main.pdf: versão compilada para conferência.
+
+COMPILAÇÃO LOCAL
+Requer uma distribuição LaTeX com pdfLaTeX e Biber instalados.
+Execute, nesta ordem:
+  pdflatex main.tex
+  biber main
+  pdflatex main.tex
+  pdflatex main.tex
+
+OVERLEAF
+1. Crie um projeto novo e envie todos os arquivos deste pacote.
+2. Defina main.tex como documento principal.
+3. Use pdfLaTeX como compilador. O Overleaf executará o Biber conforme a configuração biblatex.
+
+OBSERVAÇÕES IMPORTANTES
+- O artigo foi organizado no formato de artigo científico em duas colunas definido pelo template recebido, e não como monografia.
+- A versão compilada possui 10 páginas, incluindo referências.
+- O texto distingue resultados preliminares de funcionalidades planejadas. A arquitetura ainda contém decisões pendentes descritas no próprio artigo.
+- Antes da entrega, os autores devem conferir nomes, e-mails, título, semestre, regras da disciplina, adequação às orientações do professor e fidelidade dos resultados apresentados.
+- A análise do EMVD foi transcrita dos resultados fornecidos no SDD; não representa validação com microfones em ambiente real.
